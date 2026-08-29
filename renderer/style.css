@@ -28,21 +28,50 @@ html, body {
 
 #bubble {
   position: absolute;
-  bottom: 100%;
-  left: 50%;
-  transform: translateX(-50%);
-  margin-bottom: 4px;
-  background: #fffaf0;
-  border: 2px solid #2b1d0e;
-  border-radius: 8px;
-  padding: 4px 8px;
-  font-family: 'Segoe UI', sans-serif;
-  font-size: 12px;
-  color: #2b1d0e;
+  left: 100%;
+  top: 34px;
+  transform: translateY(-50%);
+  margin-left: 10px;
+  background: #ffffff;
+  border: 3px solid #101010;
+  box-shadow: 4px 4px 0 #101010;
+  padding: 8px 11px;
+  font-family: 'Press Start 2P', 'Segoe UI', sans-serif;
+  font-size: 8px;
+  line-height: 1.7;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #101010;
   white-space: nowrap;
   pointer-events: none;
   opacity: 1;
   transition: opacity 0.3s ease;
+}
+
+#bubble::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  margin-top: -6px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 10px solid #101010;
+}
+
+#bubble::after {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: 50%;
+  margin-top: -6px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 10px solid #ffffff;
 }
 
 #bubble.hidden {

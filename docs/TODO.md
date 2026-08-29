@@ -7,7 +7,6 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 - [ ] Mini-Spiel statt Instant-Reward bei "Spielen" (Klick-/Reaktionsspiel)
 - [ ] Entfernen von Füttern Spielen Streicheln im Tray; Tray soll nur noch für Einstellungen genutzt werden
 - [ ] Multi-Monitor-Unterstützung (aktuell nur `screen.getPrimaryDisplay()`)
-- [ ] Sprechblase soll nach rechts gehen und auch im Pixel Stile
 - [ ] Grumpy soll grundlos beleidigen und schwache Sprüche droppen (Name = Programm)
 - [ ] 
 - [ ] 
@@ -32,3 +31,5 @@ _(nichts in Arbeit)_
 - [x] Autostart mit Windows: Checkbox-Eintrag im Tray-Menü (`app.setLoginItemSettings`) (`main.js`)
 - [x] Soundeffekte bei Füttern/Spielen/Streicheln/Werfen — per Web Audio API synthetisiert,
       keine Audio-Dateien nötig (`renderer/sound.js`, `renderer/pet.js`)
+- [x] Sprechblase im Pixel-Stil (NES-Dialogbox), rechts neben dem Tier statt zentriert darüber
+      (`renderer/index.html`, `renderer/style.css`)

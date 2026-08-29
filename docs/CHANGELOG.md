@@ -4,6 +4,15 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Sprechblase im NES-Pixel-Stil, rechts vom Tier** (`renderer/index.html`, `renderer/style.css`)
+- Nach zwei Mockup-Runden (3 Grundstile, dann 3 Rundungs-Abstufungen von Variante A) Entscheidung:
+  Original-Variante A bleibt unverändert — weiße Box, 3px schwarzer Rand, harter 4px-Versatz-Schatten,
+  scharfe Sprechblasen-Spitze, `Press Start 2P` in Großbuchstaben.
+- Einzige Änderung zur alten Blase: Position wechselt von zentriert-oben (`bottom:100%; left:50%`)
+  zu rechts neben dem Tier (`left:100%`, Spitze zeigt nach links zum Kopf).
+- `Press Start 2P` wird jetzt über Google Fonts geladen (`renderer/index.html`); ohne Internet
+  fällt die Schrift auf `Segoe UI`/sans-serif zurück.
+
 **"Wheee!"-Sound beim Werfen** (`renderer/sound.js`, `renderer/pet.js`)
 - Neuer `playWhee()`: gleitender Sinus-Pitch (rauf, kurz gehalten, wieder leicht runter),
   klingt wie ein klassisches Cartoon-"Wheee!".
