@@ -2,10 +2,16 @@ const { ipcRenderer } = require('electron');
 const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon } = require('./sprites');
 const sound = require('./sound');
 
-const SCALE = 6;
+const GROWTH_STAGES = [
+  { minCareMinutes: 0, scale: 4, label: 'Baby' },
+  { minCareMinutes: 8, scale: 5, label: 'Kind' },
+  { minCareMinutes: 20, scale: 6, label: 'Erwachsen' },
+];
+
+let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
 const TOP_PAD = 3; // Reihen Puffer über dem Sprite, für Herzen
-const SPRITE_W = GRID_WIDTH * SCALE;
-const SPRITE_H = GRID_HEIGHT * SCALE;
+let SPRITE_W = GRID_WIDTH * SCALE;
+let SPRITE_H = GRID_HEIGHT * SCALE;
 
 const canvas = document.getElementById('pet-canvas');
 const wrapper = document.getElementById('pet-wrapper');
@@ -39,7 +45,7 @@ const GRUMPY_PHRASES = [
 ];
 const GRUMPY_CHANCE = 0.25;
 
-const stats = { hunger: 80, mood: 80, energy: 80 };
+const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0 };
 
 let floorTop = window.screen.availHeight - SPRITE_H;
 let screenW = window.screen.availWidth;
@@ -79,6 +85,39 @@ function isSick() {
 function isNightTime() {
   const h = new Date().getHours();
   return h >= 23 || h < 7;
+}
+
+function growthStageFor(careMinutes) {
+  let stage = GROWTH_STAGES[0];
+  for (const s of GROWTH_STAGES) {
+    if (careMinutes >= s.minCareMinutes) stage = s;
+  }
+  return stage;
+}
+
+// Skaliert Canvas/Hitbox auf die neue Sprite-Größe um, ohne die bisherige Pixel-Art
+// neu zeichnen zu müssen — "wachsen" heißt hier: größer, nicht neue Grafik.
+function setScale(newScale) {
+  SCALE = newScale;
+  SPRITE_W = GRID_WIDTH * SCALE;
+  SPRITE_H = GRID_HEIGHT * SCALE;
+  canvas.width = GRID_WIDTH * SCALE;
+  canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
+  floorTop = window.screen.availHeight - SPRITE_H;
+  spriteLeft = clamp(spriteLeft, 0, screenW - SPRITE_W);
+  if (mode !== 'fly') spriteTop = floorTop;
+}
+
+// announce=false beim Wiederherstellen eines gespeicherten Stands (kein erneutes "gewachsen!"
+// für ein Wachstum, das schon in einer früheren Session passiert ist).
+function applyGrowth(announce = true) {
+  const next = growthStageFor(stats.careMinutes || 0);
+  if (next.scale === SCALE) return;
+  setScale(next.scale);
+  if (announce) {
+    showBubble(`Ich bin jetzt ${next.label}! 🌱`, 2500);
+    sound.playPlay();
+  }
 }
 
 function framesForMode() {
@@ -131,8 +170,10 @@ async function loadPersistedStats() {
   stats.hunger = clamp(saved.hunger - ticks);
   stats.mood = clamp(saved.mood - ticks * moodDecayRate);
   stats.energy = clamp(saved.energy + ticks);
+  stats.careMinutes = saved.careMinutes || 0;
   updateStatBars();
   reportStatStatus();
+  applyGrowth(false);
 }
 
 function pickPhrase() {
@@ -224,6 +265,10 @@ setInterval(() => {
   stats.hunger = clamp(stats.hunger - 1);
   stats.mood = clamp(stats.mood - (stats.hunger < 20 ? 2 : 1));
   stats.energy = clamp(stats.energy + (mode === 'walk' ? -1 : 1));
+  // Wachstum zählt nur "gute Pflege"-Minuten: wenn die Stats im Schnitt ordentlich sind.
+  const avgStat = (stats.hunger + stats.mood + stats.energy) / 3;
+  if (avgStat >= 50) stats.careMinutes = (stats.careMinutes || 0) + 0.1;
+  applyGrowth();
   updateStatBars();
   reportStatStatus();
   saveStats();

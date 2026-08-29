@@ -3,7 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Wachstum/Alter: Sprite verändert sich nach längerer guter Pflege (Baby → erwachsen)
 - [ ] Mini-Spiel statt Instant-Reward bei "Spielen" (Klick-/Reaktionsspiel)
 - [ ] Multi-Monitor-Unterstützung (aktuell nur `screen.getPrimaryDisplay()`)
 - [ ] 
@@ -34,3 +33,5 @@ _(nichts in Arbeit)_
 - [x] Tray nur noch für Einstellungen (Verstecken/Anzeigen, Autostart, Beenden) — Aktionen laufen
       über das Rechtsklick-Panel (`main.js`, `renderer/pet.js`)
 - [x] Grumpy droppt grundlos Sprüche (`GRUMPY_PHRASES`, 25% Chance beim Idle-Spruch) (`renderer/pet.js`)
+- [x] Wachstum/Alter: Baby → Kind → Erwachsen über "gute Pflege"-Minuten, per Canvas-Skalierung
+      statt neuer Pixel-Art (`renderer/pet.js`)

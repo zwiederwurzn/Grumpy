@@ -4,6 +4,22 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Wachstum/Alter** (`renderer/pet.js`)
+- Neuer `stats.careMinutes`: zählt nur Minuten, in denen der Stat-Durchschnitt
+  (Hunger+Laune+Energie)/3 ≥ 50 war ("gute Pflege"), +0,1/6s-Tick. Wird mitpersistiert.
+- Drei Wachstumsstufen (`GROWTH_STAGES`): Baby (Start, `SCALE=4`) → Kind (ab 8 care-Minuten,
+  `SCALE=5`) → Erwachsen (ab 20 care-Minuten, `SCALE=6`, bisherige Standardgröße). Bewusst keine
+  neue Pixel-Art pro Stufe — "wachsen" heißt hier reine Canvas-/Hitbox-Skalierung der bestehenden
+  Sprites, deutlich risikoärmer als drei neue Frame-Sets von Hand zu zeichnen.
+- `SCALE`/`SPRITE_W`/`SPRITE_H`/`floorTop` sind jetzt `let` statt `const`; `setScale()` skaliert
+  Canvas, Bodenlinie und Bildschirm-Clamping konsistent um, snappt die Füße auf die neue
+  Bodenlinie (außer mitten im `fly`-Wurf, da läuft die Physik einfach weiter).
+- Beim Erreichen einer neuen Stufe: Sprechblase "Ich bin jetzt Kind/Erwachsen! 🌱" + Sound.
+  Beim Wiederherstellen eines gespeicherten Standes (`loadPersistedStats`) wird die Stufe
+  stillschweigend übernommen (`applyGrowth(false)`), ohne die Meldung erneut zu zeigen.
+- Tempo ist bewusst schnell (Minuten statt Tage) — passend zum bereits sehr flotten
+  Verfalls-Takt der App (Hunger sinkt alle 6s), damit Wachstum in einer Sitzung erlebbar bleibt.
+
 **Tray aufgeräumt + Grumpy motzt grundlos**
 
 - **Tray nur noch für Einstellungen** (`main.js`): Füttern/Spielen/Streicheln-Einträge entfernt —
