@@ -3,7 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Multi-Monitor-Unterstützung (aktuell nur `screen.getPrimaryDisplay()`)
 - [ ] 
 - [ ] 
 - [ ] 
@@ -36,3 +35,5 @@ _(nichts in Arbeit)_
       statt neuer Pixel-Art (`renderer/pet.js`)
 - [x] Mini-Spiel statt Instant-Reward bei "Spielen": Ball-Reaktionsspiel mit 3 Slots im Panel
       (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- [x] Multi-Monitor-Unterstützung, über Tray-Checkbox "Mehrere Bildschirme" aktivierbar, persistiert
+      (`main.js`, `renderer/pet.js`)

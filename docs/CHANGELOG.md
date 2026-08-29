@@ -4,6 +4,28 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Multi-Monitor-Unterstützung, aktivierbar über Tray** (`main.js`, `renderer/pet.js`)
+- Neue Checkbox "Mehrere Bildschirme" im Tray-Menü (aus, per Default, wie bisher), persistiert in
+  `userData/grumpy-settings.json` (analog zu den Stats), überlebt also einen Neustart.
+- **Aus** (Standard): Fenster/Physik-Bounds wie bisher exakt auf `screen.getPrimaryDisplay()`.
+- **An**: `getVirtualBounds()` in `main.js` bildet die Bounding-Box über alle `screen.getAllDisplays()`
+  (inkl. negativer Koordinaten für Monitore links/oberhalb des Hauptbildschirms), das Overlay-Fenster
+  wird per `win.setBounds()` darauf vergrößert, Grumpy kann also über alle Bildschirme laufen/fliegen.
+- Bewusste Vereinfachung: Im Multi-Monitor-Modus wird die Taskleisten-Aussparung nicht mitgerechnet
+  (rohe Bounding-Box statt `workArea`) — die Taskleisten-Position ist über mehrere, ggf.
+  unterschiedlich hohe Displays hinweg nicht zuverlässig bestimmbar. Grumpy kann dort also theoretisch
+  ein paar Pixel hinter der Taskleiste verschwinden; im Single-Monitor-Modus (Standard) ändert sich
+  daran nichts, das bleibt exakt wie vorher taskleisten-bewusst über `workArea`.
+- **Renderer-Seite**: `pet.js` bezieht `screenW`/`screenH`/`floorTop` jetzt über
+  `ipcRenderer.invoke('get-screen-bounds')` beim Start und live über ein `'screen-bounds'`-Event bei
+  jedem Tray-Toggle (`applyScreenBounds()`), statt sich (wie vorher) auf `window.screen.availWidth/
+  availHeight` zu verlassen — das würde bei einem über mehrere Monitore gespannten Fenster ohnehin nur
+  einen der Bildschirme widerspiegeln, nicht die volle Fläche.
+- Nebenbei einen Bug vermieden, der durchs Wachstums-Feature entstanden wäre: `setScale()` (Baby →
+  Kind → Erwachsen) griff bisher direkt auf `window.screen.availHeight` zu und hätte bei aktiviertem
+  Multi-Monitor-Modus die erweiterten Bounds bei jedem Wachstumsschritt wieder auf Single-Monitor
+  zurückgesetzt. Nutzt jetzt den gemeinsamen `screenH`-State.
+
 **Mini-Spiel statt Instant-Reward bei "Spielen"** (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
 - Neue `#minigame-row` (3 Slots, gleiche Optik/Größe wie `#action-buttons`) ersetzt temporär die
   Aktions-Buttons im Panel, wenn "Spielen" geklickt wird: der Ball 🎾 erscheint zufällig in einem

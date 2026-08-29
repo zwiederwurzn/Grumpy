@@ -50,8 +50,12 @@ const GRUMPY_CHANCE = 0.25;
 
 const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0 };
 
-let floorTop = window.screen.availHeight - SPRITE_H;
+// Startwert aus window.screen (deckt sich im Single-Monitor-Fall exakt mit dem, was
+// main.js liefert); wird ggf. gleich beim Start und bei jedem Multi-Monitor-Toggle
+// per IPC von main.js korrigiert/aktualisiert, siehe applyScreenBounds().
 let screenW = window.screen.availWidth;
+let screenH = window.screen.availHeight;
+let floorTop = screenH - SPRITE_H;
 
 let spriteLeft = Math.random() * (screenW - SPRITE_W);
 let spriteTop = floorTop;
@@ -106,7 +110,17 @@ function setScale(newScale) {
   SPRITE_H = GRID_HEIGHT * SCALE;
   canvas.width = GRID_WIDTH * SCALE;
   canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
-  floorTop = window.screen.availHeight - SPRITE_H;
+  floorTop = screenH - SPRITE_H;
+  spriteLeft = clamp(spriteLeft, 0, screenW - SPRITE_W);
+  if (mode !== 'fly') spriteTop = floorTop;
+}
+
+// Reagiert auf main.js' aktuelle Bildschirm-/Arbeitsfläche (initial per invoke geholt,
+// live bei einem Multi-Monitor-Toggle über den Tray per 'screen-bounds'-Event).
+function applyScreenBounds(width, height) {
+  screenW = width;
+  screenH = height;
+  floorTop = screenH - SPRITE_H;
   spriteLeft = clamp(spriteLeft, 0, screenW - SPRITE_W);
   if (mode !== 'fly') spriteTop = floorTop;
 }
@@ -546,3 +560,8 @@ loadPersistedStats();
 applySleepState();
 scheduleNextBehavior();
 scheduleRandomSpeech();
+
+ipcRenderer.invoke('get-screen-bounds').then((b) => {
+  if (b) applyScreenBounds(b.width, b.height);
+});
+ipcRenderer.on('screen-bounds', (_event, b) => applyScreenBounds(b.width, b.height));

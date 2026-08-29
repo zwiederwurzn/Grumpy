@@ -9,6 +9,7 @@ let tray;
 app.disableHardwareAcceleration();
 
 const STATS_FILE = () => path.join(app.getPath('userData'), 'grumpy-stats.json');
+const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'grumpy-settings.json');
 
 function loadStats() {
   try {
@@ -24,6 +25,51 @@ function saveStats(data) {
   } catch {
     // Speichern ist best-effort — ein einzelner fehlgeschlagener Schreibvorgang soll die App nicht stören.
   }
+}
+
+function loadSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function saveSettings(data) {
+  try {
+    fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(data));
+  } catch {
+    // Speichern ist best-effort, wie bei den Stats.
+  }
+}
+
+// Bounding-Box über alle angeschlossenen Displays, inkl. negativer Koordinaten für
+// Monitore links/oberhalb des Hauptbildschirms.
+function getVirtualBounds() {
+  const displays = screen.getAllDisplays();
+  const minX = Math.min(...displays.map((d) => d.bounds.x));
+  const minY = Math.min(...displays.map((d) => d.bounds.y));
+  const maxX = Math.max(...displays.map((d) => d.bounds.x + d.bounds.width));
+  const maxY = Math.max(...displays.map((d) => d.bounds.y + d.bounds.height));
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+function computeWindowBounds(multi) {
+  return multi ? getVirtualBounds() : screen.getPrimaryDisplay().bounds;
+}
+
+// Nutzbare Größe fürs Renderer-seitige Physik-/Lauf-System. Einzelner Monitor: wie
+// bisher taskleisten-bewusst über workArea. Mehrere Monitore: rohe Bounding-Box ohne
+// Taskleisten-Korrektur — die genaue Taskleisten-Position ist über mehrere, evtl.
+// unterschiedlich hohe Displays hinweg nicht zuverlässig bestimmbar, daher bewusst
+// die einfachere, vorhersehbare Variante statt einer fehleranfälligen Annahme.
+function computeUsableSize(multi) {
+  if (!multi) {
+    const { workArea } = screen.getPrimaryDisplay();
+    return { width: workArea.width, height: workArea.height };
+  }
+  const { width, height } = getVirtualBounds();
+  return { width, height };
 }
 
 function buildTrayIconBuffer(warn = false) {
@@ -59,8 +105,19 @@ function buildTrayIconBuffer(warn = false) {
   return encodePng(rows);
 }
 
+let multiMonitor = false;
+
+function applyMultiMonitor(enabled) {
+  multiMonitor = enabled;
+  saveSettings({ multiMonitor });
+  const bounds = computeWindowBounds(multiMonitor);
+  win.setBounds(bounds);
+  win.webContents.send('screen-bounds', computeUsableSize(multiMonitor));
+}
+
 function createWindow() {
-  const { bounds } = screen.getPrimaryDisplay();
+  multiMonitor = (loadSettings() || {}).multiMonitor || false;
+  const bounds = computeWindowBounds(multiMonitor);
 
   win = new BrowserWindow({
     x: bounds.x,
@@ -85,8 +142,8 @@ function createWindow() {
 
   // Windows begrenzt die initialen Fenstermaße auf den Arbeitsbereich (ohne
   // Taskleiste); mit setBounds im Nachhinein lässt sich das umgehen, damit
-  // das Overlay wirklich den ganzen Bildschirm abdeckt.
-  win.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
+  // das Overlay wirklich den ganzen (virtuellen) Bildschirm abdeckt.
+  win.setBounds(bounds);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true, { forward: true });
   setInterval(() => win.setAlwaysOnTop(true, 'screen-saver'), 2000);
@@ -99,6 +156,7 @@ function createWindow() {
   ipcMain.handle('load-stats', () => loadStats());
   ipcMain.on('save-stats', (_event, data) => saveStats(data));
   ipcMain.on('stat-status', (_event, warn) => setTrayWarn(warn));
+  ipcMain.handle('get-screen-bounds', () => computeUsableSize(multiMonitor));
 }
 
 let trayWarn = false;
@@ -129,6 +187,12 @@ function createTray() {
       // Greift nur bei einer gepackten .exe — im Dev-Modus (`electron .`) zeigt
       // der Login-Eintrag auf die Electron-Binary selbst, nicht auf diese App.
       click: (menuItem) => app.setLoginItemSettings({ openAtLogin: menuItem.checked }),
+    },
+    {
+      label: 'Mehrere Bildschirme',
+      type: 'checkbox',
+      checked: multiMonitor,
+      click: (menuItem) => applyMultiMonitor(menuItem.checked),
     },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
