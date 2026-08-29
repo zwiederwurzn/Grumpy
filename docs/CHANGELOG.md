@@ -4,6 +4,27 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Feintuning-Runde 2: Minispiel raus, Panel-Redesign, Kostüme (Hut/Brille)**
+- **Minispiel entfernt** (`renderer/pet.js`): kam beim Feedback nicht gut an ("macht generell
+  keinen Spaß"). `startPlayMinigame()`/`endMinigame()` raus, `play()` wieder als direkte Belohnung
+  (Laune +25, Energie −15, wie vor der Minispiel-Einführung). `renderer/index.html`/`style.css`
+  entsprechend bereinigt (`#minigame-row`, `.slot`, `.mg-hidden` entfernt).
+- **Panel neu gruppiert** (`renderer/index.html`, `renderer/style.css`): drei benannte Abschnitte
+  (`.panel-group` mit `.panel-label`) — Stats / Aktionen / Outfit — statt einer undifferenzierten
+  Stapelung von Reihen. Labels sind winzige `Press Start 2P`-Beschriftungen mit einer
+  4-Richtungen-`text-shadow` als Fake-Outline (kein Hintergrund-Kasten nötig, bleibt lesbar über
+  jedem Desktop-Hintergrund).
+- **Kostüme: Hut 🎩 und Brille 👓** (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`,
+  `renderer/style.css`): neue Outfit-Gruppe im Panel, Klick schaltet je ein Accessoire an/aus
+  (`.mini-btn.accessory.active`, goldener Hintergrund als visuelles Feedback). Werden tatsächlich
+  auf den Sprite gezeichnet — `sprites.js` bekommt `HAT_ROWS`/`GLASSES_ROW` (eigene kleine
+  Pixel-Zeilen, gleiche Palette wie der Rest) plus `drawAccessories()`, aufgerufen in `render()`
+  nach `drawFrame()`. Zustand liegt in `stats.accessories` (`{ hat, glasses }`), läuft also über
+  die bestehende `saveStats()`/`loadPersistedStats()`-Persistenz mit, kein neuer Mechanismus nötig.
+  Panel bleibt beim Toggle offen (im Gegensatz zu Füttern/Spielen/Streicheln), damit man mehrere
+  Teile nacheinander an-/ausziehen kann.
+- `docs/STATS.md` an die neue "Spielen"-Wirkung angepasst (kein Treffer/Verpasst mehr).
+
 **Feintuning-Runde 1: Tray-Icon, Bar-Labels, Klick-Sprüche, Stats-Doku**
 - **Tray-Icon-Fix** (`pngIcon.js`, `main.js`): neues `scalePixels(pixels, factor)` verdoppelt jedes
   Pixel zu einem 2x2-Block (Nearest-Neighbour); Tray-Icon wird jetzt bei 32x32 statt 16x16 erzeugt,

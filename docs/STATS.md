@@ -27,8 +27,7 @@ Das Tempo ist bewusst schnell gewählt (Minuten statt Stunden/Tage) — passt zu
 |---|---|---|---|---|
 | Füttern (🍖) | +30 | – | – | `mode = 'eat'` für 1,8s |
 | Streicheln (❤️) | – | +15 | – | Herzen, `mode` unverändert |
-| Spielen (🎮) — Treffer | – | +25 | −10 | Herzen, `mode = 'held'` für 1,2s |
-| Spielen (🎮) — Verpasst/Timeout | – | +8 | −15 | |
+| Spielen (🎮) | – | +25 | −15 | Herzen, `mode = 'held'` für 1,2s |
 | Kurzer Klick auf Grumpy | – | +5 | – | zeigt einen Spruch (`pickPhrase()`) |
 | Werfen (kräftig, `speed > 300`) | – | – | – | nur Sound/Sprechblase, keine Stat-Wirkung |
 

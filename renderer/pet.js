@@ -1,5 +1,5 @@
 const { ipcRenderer } = require('electron');
-const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon } = require('./sprites');
+const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories } = require('./sprites');
 const sound = require('./sound');
 
 const GROWTH_STAGES = [
@@ -23,9 +23,7 @@ const barEnergy = document.getElementById('bar-energy');
 const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
-const actionButtons = document.getElementById('action-buttons');
-const minigameRow = document.getElementById('minigame-row');
-const minigameSlots = Array.from(minigameRow.querySelectorAll('.slot'));
+const accessoryButtons = Array.from(document.querySelectorAll('.accessory'));
 const ctx = canvas.getContext('2d');
 canvas.width = GRID_WIDTH * SCALE;
 canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
@@ -48,7 +46,7 @@ const GRUMPY_PHRASES = [
 ];
 const GRUMPY_CHANCE = 0.25;
 
-const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0 };
+const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: { hat: false, glasses: false } };
 
 // Startwert aus window.screen (deckt sich im Single-Monitor-Fall exakt mit dem, was
 // main.js liefert); wird ggf. gleich beim Start und bei jedem Multi-Monitor-Toggle
@@ -177,6 +175,13 @@ function reportStatStatus() {
   }
 }
 
+function syncAccessoryButtons() {
+  accessoryButtons.forEach((btn) => {
+    const key = btn.dataset.accessory;
+    btn.classList.toggle('active', !!stats.accessories[key]);
+  });
+}
+
 async function loadPersistedStats() {
   const saved = await ipcRenderer.invoke('load-stats');
   if (!saved) return;
@@ -188,9 +193,11 @@ async function loadPersistedStats() {
   stats.mood = clamp(saved.mood - ticks * moodDecayRate);
   stats.energy = clamp(saved.energy + ticks);
   stats.careMinutes = saved.careMinutes || 0;
+  stats.accessories = saved.accessories || { hat: false, glasses: false };
   updateStatBars();
   reportStatStatus();
   applyGrowth(false);
+  syncAccessoryButtons();
 }
 
 function pickPhrase() {
@@ -255,63 +262,16 @@ function feed() {
   saveStats();
 }
 
-// "Spielen" ist ein kurzes Reaktionsspiel statt einer sofortigen Belohnung: der Ball
-// erscheint an einer von 3 Positionen im (bereits klickbaren) Panel, muss rechtzeitig
-// getroffen werden. Läuft bewusst innerhalb von #pet-panel, damit keine neue Fläche
-// von der Klickdurchlässigkeits-Erkennung freigegeben werden muss.
-let minigameTimer = null;
-
-function startPlayMinigame() {
-  clearTimeout(minigameTimer);
-  actionButtons.classList.add('mg-hidden');
-  minigameRow.classList.remove('mg-hidden');
-
-  const target = Math.floor(Math.random() * minigameSlots.length);
-  let resolved = false;
-
-  minigameSlots.forEach((slot, i) => {
-    slot.textContent = i === target ? '🎾' : '';
-    slot.onclick = () => {
-      if (resolved) return;
-      resolved = true;
-      clearTimeout(minigameTimer);
-      endMinigame(i === target);
-    };
-  });
-
-  showBubble('Schnell, fang ihn!', 1200);
-  minigameTimer = setTimeout(() => {
-    if (resolved) return;
-    resolved = true;
-    endMinigame(false);
-  }, 1200);
-}
-
-function endMinigame(hit) {
-  minigameSlots.forEach((slot) => {
-    slot.onclick = null;
-    slot.textContent = '';
-  });
-  minigameRow.classList.add('mg-hidden');
-  actionButtons.classList.remove('mg-hidden');
-
-  if (hit) {
-    stats.mood = clamp(stats.mood + 25);
-    stats.energy = clamp(stats.energy - 10);
-    showHearts(1500);
-    temporaryMode('held', 1200);
-    showBubble('Volltreffer! 🎉', 1500);
-    sound.playPlay();
-  } else {
-    stats.mood = clamp(stats.mood + 8);
-    stats.energy = clamp(stats.energy - 15);
-    showBubble('Verpasst... 😅', 1500);
-    sound.playPet();
-  }
+function play() {
+  stats.mood = clamp(stats.mood + 25);
+  stats.energy = clamp(stats.energy - 15);
+  showHearts(1500);
+  temporaryMode('held', 1200);
+  showBubble('Juhuu! 🎉');
+  sound.playPlay();
   updateStatBars();
   reportStatStatus();
   saveStats();
-  closePanel();
 }
 
 function petAction() {
@@ -375,11 +335,23 @@ btnFeed.addEventListener('click', () => {
   closePanel();
 });
 btnPlay.addEventListener('click', () => {
-  startPlayMinigame();
+  play();
+  closePanel();
 });
 btnPet.addEventListener('click', () => {
   petAction();
   closePanel();
+});
+
+// Accessoires bleiben an/aus, bis man sie wieder anklickt — Panel bleibt dabei offen,
+// damit man mehrere Teile nacheinander an-/ausziehen kann, ohne neu zu öffnen.
+accessoryButtons.forEach((btn) => {
+  const key = btn.dataset.accessory;
+  btn.addEventListener('click', () => {
+    stats.accessories[key] = !stats.accessories[key];
+    btn.classList.toggle('active', stats.accessories[key]);
+    saveStats();
+  });
 });
 
 // Klickdurchlässigkeit: nur über dem Sprite (oder dem geöffneten Panel) reagiert das Fenster auf Maus-Events
@@ -524,6 +496,7 @@ function render(timestamp) {
   const originX = 0;
   const originY = TOP_PAD * SCALE;
   drawFrame(ctx, rows, originX, originY, SCALE);
+  drawAccessories(ctx, originX, originY, SCALE, stats.accessories);
   if (hearting) {
     drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '♥');
   } else if (mode === 'sleep') {

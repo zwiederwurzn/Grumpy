@@ -3,12 +3,11 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] UI überarbeiten (Umfang noch unklar — Rückfrage läuft)
-- [ ] Minispiel überarbeiten/ersetzen (aktuelles Ball-Reaktionsspiel kommt nicht gut an —
-      was genau stört, noch zu klären)
-- [ ] Grumpy modifizierbar machen (Hut, Brille, etc.) — Umfang/Bedienung noch zu klären
+- [ ] UI weiter verfeinern (Panel-Layout ist jetzt gruppiert/beschriftet — falls noch was stört,
+      bitte konkret sagen)
+- [ ] Weitere Kostüm-Teile über Hut/Brille hinaus (z. B. Schal, Krone, Sonnenbrille-Variante) - Nach und nach mit Level Progress freischalten
 - [ ] Level-Progress-System
-- [ ] 
+- [ ] Debug-Menü, um alle Funktionen zu testen (über Tray zu öffnen)
 
 ## In Arbeit
 _(nichts in Arbeit)_
@@ -36,8 +35,8 @@ _(nichts in Arbeit)_
 - [x] Grumpy droppt grundlos Sprüche (`GRUMPY_PHRASES`, 25% Chance beim Idle-Spruch) (`renderer/pet.js`)
 - [x] Wachstum/Alter: Baby → Kind → Erwachsen über "gute Pflege"-Minuten, per Canvas-Skalierung
       statt neuer Pixel-Art (`renderer/pet.js`)
-- [x] Mini-Spiel statt Instant-Reward bei "Spielen": Ball-Reaktionsspiel mit 3 Slots im Panel
-      (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- [x] ~~Mini-Spiel statt Instant-Reward bei "Spielen"~~ — kam nicht gut an, wieder auf
+      Instant-Reward zurückgebaut, siehe unten
 - [x] Multi-Monitor-Unterstützung, über Tray-Checkbox "Mehrere Bildschirme" aktivierbar, persistiert
       (`main.js`, `renderer/pet.js`)
 - [x] Wheee-Lautstärke leiser (Default 0,3 statt 0,6) + einstellbar über Tray-Submenü
@@ -50,3 +49,11 @@ _(nichts in Arbeit)_
 - [x] Klick auf Grumpy zeigt jetzt einen zufälligen Spruch statt immer denselben Text
       (`renderer/pet.js`)
 - [x] Stats-Mechanik dokumentiert (`docs/STATS.md`)
+- [x] Minispiel entfernt, "Spielen" wieder Instant-Reward (Laune +25, Energie −15)
+      (`renderer/pet.js`)
+- [x] Panel-Layout überarbeitet: Stats/Aktionen/Outfit in benannte Gruppen mit kleinen
+      Pixel-Labels statt einer undifferenzierten Stapelung (`renderer/index.html`,
+      `renderer/style.css`)
+- [x] Grumpy modifizierbar: Hut 🎩 und Brille 👓 über das Rechtsklick-Panel an-/ausziehbar,
+      werden tatsächlich auf den Sprite gezeichnet (nicht nur UI-Toggle) und persistiert
+      (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)

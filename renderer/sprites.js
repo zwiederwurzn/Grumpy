@@ -32,6 +32,14 @@ const FEET_B = '..BB....BB..';
 
 const NO_CHEEKS_ROW = 'BOOOOOOOOOOB';
 
+// Kostüm-Overlays: eigene kleine Pixel-Rows, die zusätzlich zum Frame gezeichnet werden.
+// HAT_ROWS sitzt direkt über Zeile 0 (Kopf), GLASSES_ROW ersetzt/überdeckt Zeile 4 (Augen).
+const HAT_ROWS = [
+  '.....BBB.....',
+  '...BBBBBBB...',
+];
+const GLASSES_ROW = '..BBB..BBB...';
+
 function buildFrame({ blink = false, eating = false, feet = 'A', sad = false } = {}) {
   const rows = BODY_ROWS.slice();
   if (blink || sad) rows[4] = EYES_CLOSED_ROW;
@@ -73,4 +81,26 @@ function drawIcon(ctx, originX, originY, scale, tick, symbol, xFrac = 0.5) {
   ctx.fillText(symbol, originX + GRID_WIDTH * scale * xFrac, originY - scale * 0.4 + bob);
 }
 
-module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon };
+function drawPixelRow(ctx, row, originX, y, scale) {
+  for (let x = 0; x < row.length; x++) {
+    const key = row[x];
+    if (key === '.') continue;
+    ctx.fillStyle = COLORS[key] || '#000000';
+    ctx.fillRect(originX + x * scale, y, scale, scale);
+  }
+}
+
+// Zeichnet Hut/Brille zusätzlich zum Frame, falls aktiviert. Muss nach drawFrame()
+// aufgerufen werden, damit die Brille die Augen überdeckt statt umgekehrt.
+function drawAccessories(ctx, originX, originY, scale, { hat, glasses } = {}) {
+  if (hat) {
+    HAT_ROWS.forEach((row, i) => {
+      drawPixelRow(ctx, row, originX, originY - (HAT_ROWS.length - i) * scale, scale);
+    });
+  }
+  if (glasses) {
+    drawPixelRow(ctx, GLASSES_ROW, originX, originY + 4 * scale, scale);
+  }
+}
+
+module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories };
