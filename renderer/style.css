@@ -82,7 +82,11 @@ html, body {
    Wrapper) — --sprite-center-y wird von pet.js bei jeder Wachstumsstufe neu gesetzt
    (Sprite-Mitte = 6 * SCALE px über der Fußlinie, siehe setScale()). Die Box selbst
    braucht eine echte Größe (nicht 0x0), sonst würde die Klickdurchlässigkeits-
-   Erkennung (getBoundingClientRect() in pet.js) den Ring/die Buttons nicht abdecken. */
+   Erkennung (getBoundingClientRect() in pet.js) den Ring/die Buttons nicht abdecken.
+   pointer-events bleibt hier IMMER none: die Box überlappt Grumpys Canvas, und wenn
+   sie selbst Klicks abfängt, kommt ein Rechtsklick auf Grumpy nie mehr beim Canvas an
+   — das Menü ließe sich dann nicht mehr schließen. Nur die tatsächlich sichtbaren
+   Kinder (.radial-btn, #outfit-picker) bekommen ihr eigenes pointer-events:auto. */
 #pet-panel {
   position: absolute;
   left: 50%;
@@ -97,7 +101,6 @@ html, body {
 
 #pet-panel.open {
   opacity: 1;
-  pointer-events: auto;
 }
 
 #radial-ring {
@@ -119,24 +122,24 @@ html, body {
   transform: translate(-50%, calc(-50% - 90px));
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   background: rgba(17, 20, 28, 0.6);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 20px;
   padding: 5px 10px;
   white-space: nowrap;
+  pointer-events: auto;
 }
 
+/* Mini-Füllstandskreis statt reinem Punkt: Hintergrund ist ein conic-gradient, den
+   pet.js pro Stat live setzt (gefüllter Anteil in der Statfarbe, Rest neutral) — so
+   ist der Wert auf einen Blick ablesbar, nicht nur über Tooltip/Deckkraft erschließbar. */
 .radial-dot {
-  width: 7px;
-  height: 7px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  transition: opacity 0.2s ease;
+  border: 1px solid rgba(0, 0, 0, 0.4);
 }
-
-#dot-hunger { background: #6bbf6b; }
-#dot-mood { background: #e3a63d; }
-#dot-energy { background: #e2574c; }
 
 /* Kleine Beschriftung ohne Hintergrund-Box — liest sich auf jedem Desktop-Hintergrund,
    da die Kontur (statt einer Box) für Kontrast sorgt. */
@@ -166,6 +169,7 @@ html, body {
   justify-content: center;
   font-size: 14px;
   cursor: pointer;
+  pointer-events: auto;
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
@@ -183,12 +187,14 @@ html, body {
 .radial-btn:active { box-shadow: 1px 1px 0 #101010; }
 
 /* Öffnet sich erst nach Klick auf #btn-outfit, statt alle Kostüm-Buttons sofort zu zeigen.
-   Positioniert als eigene Flyout-Box unterhalb/links vom Outfit-Button (SW). */
+   Positioniert als eigene Flyout-Box oberhalb/rechts vom Outfit-Button (jetzt NE) —
+   Outfit und Spielen haben die Plätze getauscht, damit das Flyout nicht in Richtung
+   Bildschirmrand/unten aufklappt und dort eher abgeschnitten würde. */
 #outfit-picker {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(calc(-50% - 46px), calc(-50% + 82px));
+  transform: translate(calc(-50% + 46px), calc(-50% - 82px));
   display: none;
   flex-direction: column;
   gap: 6px;
@@ -197,6 +203,7 @@ html, body {
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
   padding: 8px;
+  pointer-events: auto;
 }
 
 #outfit-picker.open {

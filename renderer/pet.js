@@ -224,15 +224,20 @@ function showHearts(duration = 1400) {
   setTimeout(() => (hearting = false), duration);
 }
 
-// Punkte statt Balken (Variante C zeigt nur eine kompakte 3-Punkte-Anzeige). Genauer
-// Wert bleibt trotzdem greifbar: Deckkraft skaliert mit dem Stat, Tooltip zeigt den Prozentwert.
+// Punkte statt Balken (kompakte 3-Punkte-Anzeige im Radialmenü) — aber reine Deckkraft
+// war nicht ablesbar genug. Jeder Punkt ist jetzt ein Mini-Füllstandskreis (conic-
+// gradient: gefüllter Anteil in der Statfarbe, Rest neutral-grau), plus Tooltip mit
+// der exakten Zahl für alle, die es genau wissen wollen.
+function setStatDot(dot, value, color, label) {
+  const pct = clamp(value);
+  dot.style.background = `conic-gradient(${color} ${pct}%, rgba(255, 255, 255, 0.18) ${pct}% 100%)`;
+  dot.title = `${label}: ${Math.round(pct)}%`;
+}
+
 function updateStatBars() {
-  dotHunger.style.opacity = 0.35 + (stats.hunger / 100) * 0.65;
-  dotHunger.title = `Hunger: ${Math.round(stats.hunger)}%`;
-  dotMood.style.opacity = 0.35 + (stats.mood / 100) * 0.65;
-  dotMood.title = `Laune: ${Math.round(stats.mood)}%`;
-  dotEnergy.style.opacity = 0.35 + (stats.energy / 100) * 0.65;
-  dotEnergy.title = `Energie: ${Math.round(stats.energy)}%`;
+  setStatDot(dotHunger, stats.hunger, '#6bbf6b', 'Hunger');
+  setStatDot(dotMood, stats.mood, '#e3a63d', 'Laune');
+  setStatDot(dotEnergy, stats.energy, '#e2574c', 'Energie');
 }
 
 function saveStats() {

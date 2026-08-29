@@ -82,3 +82,8 @@ _(nichts in Arbeit)_
 - [x] Radialmenü umgesetzt: Rechtsklick-Panel ist jetzt ein Ring exakt um Grumpys
       Sprite-Mittelpunkt (4 Buttons + 3-Punkte-Stats-Anzeige + Outfit-Flyout), ersetzt den
       vertikalen Stack (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- [x] Radialmenü-Bugfix: Menü ließ sich nicht mehr schließen (Rechtsklick auf Grumpy wurde von
+      der unsichtbaren `#pet-panel`-Box abgefangen); Stats jetzt als Füllstandskreise statt
+      reiner Deckkraft-Punkte lesbar; Spielen/Outfit-Position getauscht, damit das Outfit-Flyout
+      nicht am Bildschirmrand abgeschnitten wird (`renderer/index.html`, `renderer/style.css`,
+      `renderer/pet.js`)

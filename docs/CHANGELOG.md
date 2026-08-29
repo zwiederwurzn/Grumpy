@@ -4,6 +4,25 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Radialmenü-Fixes: Menü ließ sich nicht schließen, Stats nicht ablesbar** (`renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`)
+- **Bug: Menü nicht schließbar.** `#pet-panel` hatte beim Umbau auf das Radialmenü eine echte
+  Größe (220×240px) UND `pointer-events:auto` bekommen (nötig für den Klickdurchlässigkeits-Fix),
+  wodurch die unsichtbare Box über Grumpys Canvas lag und dort *alle* Klicks abfing — inklusive
+  Rechtsklicks auf Grumpy selbst, mit denen man das Menü eigentlich wieder schließt. `#pet-panel`
+  ist jetzt dauerhaft `pointer-events:none`; nur die tatsächlich sichtbaren Kinder (`.radial-btn`,
+  `#outfit-picker`, `#radial-stats`) bekommen ihr eigenes `pointer-events:auto` (das reicht, weil
+  `pointer-events` eine vererbte CSS-Eigenschaft ist — Kinder von `#outfit-picker` erben dessen
+  `auto` weiter, nicht das `none` von `#pet-panel`).
+- **Stats nicht ablesbar.** Die reinen Deckkraft-Punkte aus der ersten Radialmenü-Version waren zu
+  unpräzise, um Hunger/Laune/Energie tatsächlich abzulesen. Jeder Punkt ist jetzt ein
+  Mini-Füllstandskreis (`conic-gradient`, `setStatDot()` in `pet.js`) — gefüllter Anteil in der
+  jeweiligen Statfarbe, Rest neutral-grau, plus weiterhin ein Tooltip mit der exakten Prozentzahl.
+  Punktgröße dafür von 7px auf 14px erhöht, sonst wäre der Füllstand nicht erkennbar gewesen.
+- **Spielen/Outfit getauscht**: Outfit sitzt jetzt NO (vorher SW), Spielen SW (vorher NO) — damit
+  das Outfit-Flyout nach oben/rechts statt nach unten/links aufklappt und seltener am
+  Bildschirmrand abgeschnitten wird. `#outfit-picker`s Anker entsprechend gespiegelt.
+
 **Radialmenü umgesetzt: Panel ersetzt durch einen Ring um Grumpy** (`renderer/index.html`,
 `renderer/style.css`, `renderer/pet.js`)
 - Aus den Mockup-Runden umgesetzt: der vertikale Stack (Stats/Aktionen/Outfit) weicht einem

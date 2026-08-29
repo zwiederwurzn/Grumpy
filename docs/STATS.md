@@ -86,14 +86,17 @@ Rechtsklick auf Grumpy öffnet keinen vertikalen Stack mehr, sondern ein Radialm
 exakt um Grumpys Sprite-Mittelpunkt zentriert ist (`--sprite-center-y`, neu berechnet bei jedem
 Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
 
-- Vier Buttons sitzen direkt auf dem Ring: Füttern (NW), Spielen (NE), Streicheln (SO), Outfit (SW).
+- Vier Buttons sitzen direkt auf dem Ring: Füttern (NW), Outfit (NO), Streicheln (SO), Spielen (SW).
+  Outfit und Spielen haben nachträglich die Plätze getauscht, damit das Outfit-Flyout nach
+  oben/rechts statt nach unten/links aufklappt (weniger Gefahr, am Bildschirmrand abgeschnitten
+  zu werden).
 - Die drei Stats werden nicht mehr als Balken mit Prozentzahl dargestellt, sondern als kompakte
-  3-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie, feste Farben). Die genaue Zahl geht
-  dabei nicht verloren: jeder Punkt hat einen Tooltip mit dem Prozentwert und wird zusätzlich mit
-  dem Stat-Wert dunkler/heller (Deckkraft 35–100 %), sodass der grobe Zustand weiterhin auf einen
-  Blick sichtbar bleibt.
+  3-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie). Reine Deckkraft-Punkte waren nicht
+  ablesbar genug — jeder Punkt ist jetzt ein kleiner Füllstandskreis (`conic-gradient`, gefüllter
+  Anteil in der Statfarbe, Rest neutral-grau, siehe `setStatDot()`), der den Wert auf einen Blick
+  zeigt, plus Tooltip mit der exakten Prozentzahl.
 - Der Outfit-Button öffnet dieselbe Kategorien-Flyout wie zuvor (Kopf/Brille/Hals), jetzt als eigene
-  Box unterhalb des SW-Buttons statt in der vertikalen Spalte.
+  Box oberhalb/rechts des NO-Buttons statt in der vertikalen Spalte.
 
 ## Sonderzustände ohne direkten Stat-Bezug
 
