@@ -42,4 +42,26 @@ function playBounce() {
   beep(300, 0.07, 'triangle', 0, 0.04);
 }
 
-module.exports = { playFeed, playPlay, playPet, playBounce };
+// Gleitender Pitch (rauf, kurz gehalten, wieder leicht runter) fürs Werfen — klassisches "Wheee!".
+function playWhee() {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.connect(g).connect(ctx.destination);
+
+  const start = ctx.currentTime;
+  const duration = 0.5;
+  osc.frequency.setValueAtTime(320, start);
+  osc.frequency.exponentialRampToValueAtTime(900, start + duration * 0.55);
+  osc.frequency.exponentialRampToValueAtTime(650, start + duration);
+
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(0.06, start + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+  osc.start(start);
+  osc.stop(start + duration);
+}
+
+module.exports = { playFeed, playPlay, playPet, playBounce, playWhee };

@@ -339,7 +339,10 @@ document.addEventListener('mouseup', (e) => {
     const capped = speed > MAX_THROW_SPEED ? MAX_THROW_SPEED / speed : 1;
     vx = dragVX * capped;
     vy = dragVY * capped;
-    if (speed > 300) showBubble('Wheee! 🌀', 1200);
+    if (speed > 300) {
+      showBubble('Wheee! 🌀', 1200);
+      sound.playWhee();
+    }
     mode = 'fly';
   }
 });

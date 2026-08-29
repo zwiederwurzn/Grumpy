@@ -4,6 +4,12 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**"Wheee!"-Sound beim Werfen** (`renderer/sound.js`, `renderer/pet.js`)
+- Neuer `playWhee()`: gleitender Sinus-Pitch (rauf, kurz gehalten, wieder leicht runter),
+  klingt wie ein klassisches Cartoon-"Wheee!".
+- Wird zusammen mit der bestehenden "Wheee! 🌀"-Sprechblase ausgelöst, also bei kräftigen
+  Würfen (`speed > 300`), nicht bei jedem kleinen Antippen.
+
 **Autostart-Option + synthetisierte Soundeffekte**
 
 - **Autostart** (`main.js`): Neuer Checkbox-Eintrag "Autostart mit Windows" im Tray-Menü, togglet
