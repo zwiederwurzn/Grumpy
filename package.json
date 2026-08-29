@@ -1,5 +1,5 @@
 {
-  "name": "tama",
+  "name": "grumpy",
   "version": "1.0.0",
   "description": "Ein kleines Desktop-Tamagotchi, das am unteren Bildschirmrand herumläuft und interagiert.",
   "main": "main.js",

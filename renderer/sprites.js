@@ -30,10 +30,13 @@ const MOUTH_OPEN_ROW = 'BOOOOMMOOOOB';
 const FEET_A = '...BB..BB...';
 const FEET_B = '..BB....BB..';
 
-function buildFrame({ blink = false, eating = false, feet = 'A' } = {}) {
+const NO_CHEEKS_ROW = 'BOOOOOOOOOOB';
+
+function buildFrame({ blink = false, eating = false, feet = 'A', sad = false } = {}) {
   const rows = BODY_ROWS.slice();
-  if (blink) rows[4] = EYES_CLOSED_ROW;
+  if (blink || sad) rows[4] = EYES_CLOSED_ROW;
   if (eating) rows[7] = MOUTH_OPEN_ROW;
+  if (sad) rows[6] = NO_CHEEKS_ROW; // keine geröteten Wangen, wenn krank/traurig
   rows.push(feet === 'A' ? FEET_A : FEET_B);
   return rows;
 }
@@ -43,6 +46,8 @@ const FRAMES = {
   walk: [buildFrame({ feet: 'A' }), buildFrame({ feet: 'B' })],
   eat: [buildFrame({ feet: 'A', eating: true }), buildFrame({ feet: 'A' })],
   held: [buildFrame({ feet: 'A', blink: false })],
+  sick: [buildFrame({ feet: 'A', sad: true }), buildFrame({ feet: 'B', sad: true })],
+  sleep: [buildFrame({ feet: 'A', blink: true })],
 };
 
 const GRID_WIDTH = 13;
@@ -60,11 +65,12 @@ function drawFrame(ctx, rows, originX, originY, scale) {
   }
 }
 
-function drawHearts(ctx, originX, originY, scale, tick) {
+// Zeichnet ein kleines animiertes Symbol (Herz/Schweißtropfen/Schlaf-Zzz) über dem Kopf.
+function drawIcon(ctx, originX, originY, scale, tick, symbol, xFrac = 0.5) {
   const bob = Math.sin(tick / 6) * 2;
-  ctx.font = `${scale * 2}px sans-serif`;
+  ctx.font = `${scale * 1.8}px sans-serif`;
   ctx.textAlign = 'center';
-  ctx.fillText('♥', originX + GRID_WIDTH * scale * 0.5, originY - scale + bob);
+  ctx.fillText(symbol, originX + GRID_WIDTH * scale * xFrac, originY - scale * 0.4 + bob);
 }
 
-module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawHearts };
+module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon };

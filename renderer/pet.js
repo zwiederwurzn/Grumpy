@@ -1,5 +1,5 @@
 const { ipcRenderer } = require('electron');
-const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawHearts } = require('./sprites');
+const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon } = require('./sprites');
 
 const SCALE = 6;
 const TOP_PAD = 3; // Reihen Puffer über dem Sprite, für Herzen
@@ -9,6 +9,13 @@ const SPRITE_H = GRID_HEIGHT * SCALE;
 const canvas = document.getElementById('pet-canvas');
 const wrapper = document.getElementById('pet-wrapper');
 const bubble = document.getElementById('bubble');
+const panel = document.getElementById('pet-panel');
+const barHunger = document.getElementById('bar-hunger');
+const barMood = document.getElementById('bar-mood');
+const barEnergy = document.getElementById('bar-energy');
+const btnFeed = document.getElementById('btn-feed');
+const btnPlay = document.getElementById('btn-play');
+const btnPet = document.getElementById('btn-pet');
 const ctx = canvas.getContext('2d');
 canvas.width = GRID_WIDTH * SCALE;
 canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
@@ -29,7 +36,7 @@ let spriteTop = floorTop;
 let direction = 1;
 let vx = 0;
 let vy = 0;
-let mode = 'idle'; // idle | walk | eat | held | fall
+let mode = 'idle'; // idle | walk | eat | held | fly | sleep
 let frameIndex = 0;
 let lastFrameSwitch = 0;
 let hearting = false;
@@ -37,13 +44,36 @@ let dragging = false;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
 let dragStart = { x: 0, y: 0 };
+let dragVX = 0;
+let dragVY = 0;
+let lastDragX = 0;
+let lastDragY = 0;
+let lastDragTime = 0;
 let behaviorTimer = null;
 let bubbleTimer = null;
+let sleeping = false;
+
+const GRAVITY = 1600; // px/s^2
+const MAX_THROW_SPEED = 2400; // px/s
+const WALL_BOUNCE = 0.55;
+const FLOOR_BOUNCE = 0.45;
+const LANDING_SPEED = 40; // px/s, darunter wird gelandet statt weiter geprallt
+
+function isSick() {
+  return stats.hunger < 15 || stats.mood < 15;
+}
+
+function isNightTime() {
+  const h = new Date().getHours();
+  return h >= 23 || h < 7;
+}
 
 function framesForMode() {
   if (mode === 'eat') return FRAMES.eat;
+  if (mode === 'held' || mode === 'fly') return FRAMES.held;
+  if (mode === 'sleep') return FRAMES.sleep;
+  if (isSick()) return FRAMES.sick;
   if (mode === 'walk') return FRAMES.walk;
-  if (mode === 'held' || mode === 'fall') return FRAMES.held;
   return FRAMES.idle;
 }
 
@@ -57,6 +87,39 @@ function showBubble(text, duration = 2200) {
 function showHearts(duration = 1400) {
   hearting = true;
   setTimeout(() => (hearting = false), duration);
+}
+
+function updateStatBars() {
+  barHunger.style.width = `${stats.hunger}%`;
+  barMood.style.width = `${stats.mood}%`;
+  barEnergy.style.width = `${stats.energy}%`;
+}
+
+function saveStats() {
+  ipcRenderer.send('save-stats', { ...stats, lastSaved: Date.now() });
+}
+
+let lastReportedSick = null;
+function reportStatStatus() {
+  const sick = isSick();
+  if (sick !== lastReportedSick) {
+    lastReportedSick = sick;
+    ipcRenderer.send('stat-status', sick);
+  }
+}
+
+async function loadPersistedStats() {
+  const saved = await ipcRenderer.invoke('load-stats');
+  if (!saved) return;
+  // Verfall nachholen für die Zeit, in der die App geschlossen war.
+  const elapsedSeconds = Math.max(0, (Date.now() - (saved.lastSaved || Date.now())) / 1000);
+  const ticks = elapsedSeconds / 6;
+  const moodDecayRate = saved.hunger < 20 ? 2 : 1;
+  stats.hunger = clamp(saved.hunger - ticks);
+  stats.mood = clamp(saved.mood - ticks * moodDecayRate);
+  stats.energy = clamp(saved.energy + ticks);
+  updateStatBars();
+  reportStatStatus();
 }
 
 function pickPhrase() {
@@ -98,9 +161,15 @@ function temporaryMode(newMode, duration) {
   clearBehaviorTimer();
   mode = newMode;
   setTimeout(() => {
-    mode = 'idle';
-    vx = 0;
-    scheduleNextBehavior();
+    if (isNightTime()) {
+      sleeping = true;
+      mode = 'sleep';
+      vx = 0;
+    } else {
+      mode = 'idle';
+      vx = 0;
+      scheduleNextBehavior();
+    }
   }, duration);
 }
 
@@ -108,6 +177,9 @@ function feed() {
   stats.hunger = clamp(stats.hunger + 30);
   temporaryMode('eat', 1800);
   showBubble('Lecker! 😋');
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
 }
 
 function play() {
@@ -116,12 +188,18 @@ function play() {
   showHearts(1500);
   temporaryMode('held', 1200);
   showBubble('Juhuu! 🎉');
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
 }
 
 function petAction() {
   stats.mood = clamp(stats.mood + 15);
   showHearts(1400);
   showBubble('❤');
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
 }
 
 ipcRenderer.on('action', (_event, type) => {
@@ -136,15 +214,65 @@ setInterval(() => {
   stats.hunger = clamp(stats.hunger - 1);
   stats.mood = clamp(stats.mood - (stats.hunger < 20 ? 2 : 1));
   stats.energy = clamp(stats.energy + (mode === 'walk' ? -1 : 1));
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
 }, 6000);
 
-// Klickdurchlässigkeit: nur über dem Sprite reagiert das Fenster auf Maus-Events
+// Nachts schläft das Tier automatisch ein und wandert nicht mehr umher.
+function applySleepState() {
+  const night = isNightTime();
+  if (night && !sleeping && (mode === 'idle' || mode === 'walk')) {
+    sleeping = true;
+    clearBehaviorTimer();
+    mode = 'sleep';
+    vx = 0;
+  } else if (!night && sleeping) {
+    sleeping = false;
+    mode = 'idle';
+    scheduleNextBehavior();
+  }
+}
+setInterval(applySleepState, 15000);
+
+function pointInRect(x, y, rect) {
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+}
+
+let panelOpen = false;
+function closePanel() {
+  panelOpen = false;
+  panel.classList.remove('open');
+}
+
+canvas.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  panelOpen = !panelOpen;
+  panel.classList.toggle('open', panelOpen);
+});
+
+btnFeed.addEventListener('click', () => {
+  feed();
+  closePanel();
+});
+btnPlay.addEventListener('click', () => {
+  play();
+  closePanel();
+});
+btnPet.addEventListener('click', () => {
+  petAction();
+  closePanel();
+});
+
+// Klickdurchlässigkeit: nur über dem Sprite (oder dem geöffneten Panel) reagiert das Fenster auf Maus-Events
 let mouseIgnored = true;
 document.addEventListener('mousemove', (e) => {
   if (dragging) return;
   const rect = canvas.getBoundingClientRect();
-  const over =
-    e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+  let over = pointInRect(e.clientX, e.clientY, rect);
+  if (!over && panelOpen) {
+    over = pointInRect(e.clientX, e.clientY, panel.getBoundingClientRect());
+  }
   if (over && mouseIgnored) {
     mouseIgnored = false;
     ipcRenderer.send('set-ignore-mouse-events', false);
@@ -155,6 +283,7 @@ document.addEventListener('mousemove', (e) => {
 });
 
 canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
   dragging = true;
   clearBehaviorTimer();
   mode = 'held';
@@ -162,12 +291,30 @@ canvas.addEventListener('mousedown', (e) => {
   dragOffsetX = e.clientX - spriteLeft;
   dragOffsetY = e.clientY - spriteTop;
   dragStart = { x: e.clientX, y: e.clientY };
+  dragVX = 0;
+  dragVY = 0;
+  lastDragX = e.clientX;
+  lastDragY = e.clientY;
+  lastDragTime = performance.now();
 });
 
 document.addEventListener('mousemove', (e) => {
   if (!dragging) return;
   spriteLeft = clamp(e.clientX - dragOffsetX, 0, screenW - SPRITE_W);
   spriteTop = clamp(e.clientY - dragOffsetY, 0, floorTop);
+
+  const now = performance.now();
+  const dt = (now - lastDragTime) / 1000;
+  if (dt > 0) {
+    const instVX = (e.clientX - lastDragX) / dt;
+    const instVY = (e.clientY - lastDragY) / dt;
+    // Exponentielle Glättung, damit ein einzelner Ausreißer-Frame nicht den ganzen Wurf verfälscht
+    dragVX = dragVX * 0.7 + instVX * 0.3;
+    dragVY = dragVY * 0.7 + instVY * 0.3;
+  }
+  lastDragX = e.clientX;
+  lastDragY = e.clientY;
+  lastDragTime = now;
 });
 
 document.addEventListener('mouseup', (e) => {
@@ -180,9 +327,17 @@ document.addEventListener('mouseup', (e) => {
     stats.mood = clamp(stats.mood + 5);
     showHearts(1200);
     showBubble('Hey! 👋', 1500);
+    mode = 'fly';
+    vx = 0;
+    vy = 0;
+  } else {
+    const speed = Math.hypot(dragVX, dragVY);
+    const capped = speed > MAX_THROW_SPEED ? MAX_THROW_SPEED / speed : 1;
+    vx = dragVX * capped;
+    vy = dragVY * capped;
+    if (speed > 300) showBubble('Wheee! 🌀', 1200);
+    mode = 'fly';
   }
-  mode = 'fall';
-  vy = 0;
 });
 
 function update(dt) {
@@ -197,15 +352,38 @@ function update(dt) {
       direction = -1;
       vx = -40;
     }
-  } else if (mode === 'fall') {
-    vy += 600 * dt;
+  } else if (mode === 'fly') {
+    vy += GRAVITY * dt;
+    spriteLeft += vx * dt;
     spriteTop += vy * dt;
+
+    if (spriteLeft <= 0) {
+      spriteLeft = 0;
+      vx = -vx * WALL_BOUNCE;
+    } else if (spriteLeft >= screenW - SPRITE_W) {
+      spriteLeft = screenW - SPRITE_W;
+      vx = -vx * WALL_BOUNCE;
+    }
+
+    if (spriteTop < 0) {
+      spriteTop = 0;
+      vy = Math.abs(vy) * WALL_BOUNCE;
+    }
+
     if (spriteTop >= floorTop) {
       spriteTop = floorTop;
-      vy = 0;
-      mode = 'idle';
-      scheduleNextBehavior();
+      if (Math.abs(vy) > LANDING_SPEED) {
+        vy = -vy * FLOOR_BOUNCE;
+        vx *= 0.7; // Bodenreibung bei jedem Aufprall
+      } else {
+        vy = 0;
+        vx = 0;
+        mode = 'idle';
+        scheduleNextBehavior();
+      }
     }
+
+    if (vx !== 0) direction = vx > 0 ? 1 : -1;
   }
 }
 
@@ -221,7 +399,13 @@ function render(timestamp) {
   const originX = 0;
   const originY = TOP_PAD * SCALE;
   drawFrame(ctx, rows, originX, originY, SCALE);
-  if (hearting) drawHearts(ctx, originX, originY, SCALE, timestamp / 30);
+  if (hearting) {
+    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '♥');
+  } else if (mode === 'sleep') {
+    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '💤', 0.8);
+  } else if (isSick()) {
+    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '💧', 0.8);
+  }
 
   wrapper.style.left = `${spriteLeft}px`;
   wrapper.style.top = `${spriteTop - TOP_PAD * SCALE}px`;
@@ -246,5 +430,8 @@ requestAnimationFrame((t) => {
   requestAnimationFrame(loop);
 });
 
+updateStatBars();
+loadPersistedStats();
+applySleepState();
 scheduleNextBehavior();
 scheduleRandomSpeech();

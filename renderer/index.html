@@ -2,13 +2,25 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <title>Tama</title>
+  <title>Grumpy</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="pet-wrapper">
     <div id="bubble" class="hidden"></div>
     <canvas id="pet-canvas"></canvas>
+    <div id="pet-panel">
+      <div id="action-buttons">
+        <div class="mini-btn" id="btn-feed" title="Füttern">🍖</div>
+        <div class="mini-btn" id="btn-play" title="Spielen">🎮</div>
+        <div class="mini-btn" id="btn-pet" title="Streicheln">❤️</div>
+      </div>
+      <div id="stat-bars">
+        <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger"></div></div>
+        <div class="bar-track"><div id="bar-mood" class="bar-fill mood"></div></div>
+        <div class="bar-track"><div id="bar-energy" class="bar-fill energy"></div></div>
+      </div>
+    </div>
   </div>
   <script src="pet.js"></script>
 </body>

@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage } = require('electron');
 const path = require('path');
+const fs = require('fs');
 const { encodePng } = require('./pngIcon');
 
 let win;
@@ -7,11 +8,30 @@ let tray;
 
 app.disableHardwareAcceleration();
 
-function buildTrayIconBuffer() {
+const STATS_FILE = () => path.join(app.getPath('userData'), 'grumpy-stats.json');
+
+function loadStats() {
+  try {
+    return JSON.parse(fs.readFileSync(STATS_FILE(), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function saveStats(data) {
+  try {
+    fs.writeFileSync(STATS_FILE(), JSON.stringify(data));
+  } catch {
+    // Speichern ist best-effort — ein einzelner fehlgeschlagener Schreibvorgang soll die App nicht stören.
+  }
+}
+
+function buildTrayIconBuffer(warn = false) {
   const T = null;
   const B = '#2b1d0e';
   const O = '#ffcb47';
   const K = '#2b1d0e';
+  const R = '#e2574c';
   const rows = [
     [T, T, T, T, B, B, B, B, B, B, T, T, T, T, T, T],
     [T, T, B, B, O, O, O, O, O, O, B, B, T, T, T, T],
@@ -30,6 +50,12 @@ function buildTrayIconBuffer() {
     [T, T, T, T, T, T, T, T, T, T, T, T, T, T, T, T],
     [T, T, T, T, T, T, T, T, T, T, T, T, T, T, T, T],
   ];
+  if (warn) {
+    // Kleines rotes Warn-Badge unten rechts, wenn ein Stat kritisch niedrig ist.
+    rows[11][10] = R; rows[11][11] = R; rows[11][12] = R;
+    rows[12][10] = R; rows[12][11] = R; rows[12][12] = R;
+    rows[13][10] = R; rows[13][11] = R; rows[13][12] = R;
+  }
   return encodePng(rows);
 }
 
@@ -69,12 +95,24 @@ function createWindow() {
   ipcMain.on('set-ignore-mouse-events', (_event, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });
   });
+
+  ipcMain.handle('load-stats', () => loadStats());
+  ipcMain.on('save-stats', (_event, data) => saveStats(data));
+  ipcMain.on('stat-status', (_event, warn) => setTrayWarn(warn));
+}
+
+let trayWarn = false;
+function setTrayWarn(warn) {
+  if (warn === trayWarn || !tray) return;
+  trayWarn = warn;
+  tray.setImage(nativeImage.createFromBuffer(buildTrayIconBuffer(trayWarn)));
+  tray.setToolTip(trayWarn ? 'Grumpy — braucht Aufmerksamkeit!' : 'Grumpy');
 }
 
 function createTray() {
   const icon = nativeImage.createFromBuffer(buildTrayIconBuffer());
   tray = new Tray(icon);
-  tray.setToolTip('Tama');
+  tray.setToolTip('Grumpy');
 
   const menu = Menu.buildFromTemplate([
     { label: 'Füttern', click: () => win.webContents.send('action', 'feed') },

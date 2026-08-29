@@ -1,0 +1,73 @@
+# Changelog
+
+Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
+
+## 2026-08-29
+
+**Vier neue Features: Persistenz, Kranksein, Schlafmodus, Tray-Warnung**
+
+- **Persistenz** (`main.js`, `renderer/pet.js`): Stats werden in `userData/grumpy-stats.json`
+  gespeichert (nach jeder Aktion + alle 6s beim Stat-Verfall) und beim Start via
+  `ipcMain.handle('load-stats')` / `ipcRenderer.invoke` wieder geladen. Für die Zeit, in der die
+  App geschlossen war, wird der Verfall nachgeholt (Hunger/Laune sinken, Energie regeneriert,
+  approximiert über die gespeicherte Verfallsrate).
+- **Kranker/trauriger Zustand** (`renderer/sprites.js`, `renderer/pet.js`): Bei Hunger oder Laune
+  unter 15 zeigt das Sprite ein trauriges Gesicht (`FRAMES.sick`, keine Wangenröte, halb
+  geschlossene Augen) plus ein Schweißtropfen-Icon über dem Kopf. `drawHearts` wurde zu einem
+  generischen `drawIcon(ctx, ..., symbol, xFrac)` verallgemeinert, da jetzt drei verschiedene
+  Icons (Herz/Tropfen/💤) über dem Kopf erscheinen können.
+- **Tag/Nacht-Schlafmodus** (`renderer/sprites.js`, `renderer/pet.js`): Zwischen 23 und 7 Uhr
+  wechselt das Tier automatisch in `mode = 'sleep'` (geschlossene Augen, 💤-Icon, kein
+  Herumwandern). Ein `setInterval`-Check alle 15s sowie die Rückkehr aus `temporaryMode` (nach
+  Füttern/Spielen) respektieren die Nachtzeit.
+- **Tray-Icon-Warnung** (`main.js`): Renderer meldet Statuswechsel via `ipcRenderer.send('stat-status', sick)`
+  (nur bei Änderung, kein Spam); der Tray zeigt dann ein rotes Badge unten rechts im Icon plus
+  angepassten Tooltip-Text.
+- Nebenbei behoben: `mousedown` auf dem Canvas berücksichtigt jetzt nur Linksklick (war schon für
+  das Rechtsklick-Panel nötig, wirkt sich aber auch hier positiv aus).
+
+**Rechtsklick-Panel ersetzt Hover-Anzeige** (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- Stat-Balken zeigen sich nicht mehr bei Hover, sondern nur in einem Panel (`#pet-panel`),
+  das per Rechtsklick (`contextmenu`) auf das Tier auf-/zugeklappt wird.
+- Im selben Panel jetzt auch die drei Aktions-Buttons (🍖 Füttern, 🎮 Spielen, ❤️ Streicheln)
+  direkt am Tier, statt nur über das Tray-Menü. Klick auf einen Button führt die Aktion aus
+  und schließt danach das Panel (wie ein normales Kontextmenü).
+- Die Klickdurchlässigkeits-Erkennung (`set-ignore-mouse-events`) berücksichtigt jetzt auch
+  die Panel-Fläche, solange das Panel offen ist, damit die Buttons klickbar sind.
+- `mousedown` auf dem Canvas reagiert jetzt nur noch auf die linke Maustaste (`e.button === 0`),
+  damit ein Rechtsklick nicht gleichzeitig einen Drag auslöst.
+- Tray-Menü bleibt zusätzlich bestehen (keine Regression).
+
+**Umbenennung: Tama → Grumpy**
+- Name des Haustiers/der App geändert in `package.json` (`name`), `renderer/index.html`
+  (`<title>`), `main.js` (Tray-Tooltip) sowie in dieser Doku.
+- `renderer/sprites.js`-Kommentar und die generische Bezeichnung „Tamagotchi" (Genre, kein
+  Eigenname) blieben unverändert.
+
+**Zentrale Doku-Struktur eingeführt**
+- `CLAUDE.md` (Root) + `docs/TODO.md` + `docs/CHANGELOG.md` angelegt.
+- Warum: zentraler Ort für Backlog und Umsetzungs-Historie, damit künftige Änderungen
+  nachvollziehbar dokumentiert werden.
+
+**Stat-Balken Variante A umgesetzt** (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- Drei Balken für Hunger (grün), Laune (orange), Energie (rot) unter/über dem Tier.
+- Nur sichtbar, wenn die Maus über dem Tier ist (`#stat-bars.visible`), gekoppelt an die
+  bereits vorhandene Hover-Erkennung (`mousemove`-Handler, der auch `set-ignore-mouse-events`
+  steuert).
+- Werte werden bei `feed()`, `play()`, `petAction()` sowie beim periodischen Stat-Verfall
+  aktualisiert (`updateStatBars()`).
+- Entscheidung basiert auf zuvor abgestimmtem Artifact mit zwei Varianten (A: nur bei Hover,
+  B: dauerhaft sichtbar) — A wurde gewählt, da die UI beim normalen Arbeiten ruhig bleiben soll.
+
+**Wurf-Physik überarbeitet** (`renderer/pet.js`, bereits vor dieser Session in Arbeit)
+- `fall`-Modus zu `fly`-Modus erweitert: horizontale Geschwindigkeit beim Loslassen wird aus
+  den letzten Drag-Bewegungen berechnet (exponentiell geglättet), gedeckelt auf `MAX_THROW_SPEED`.
+- Wand-Bounce (`WALL_BOUNCE`), Boden-Bounce (`FLOOR_BOUNCE`) mit Reibung, Landung erst unterhalb
+  `LANDING_SPEED`.
+
+## Vor dieser Session
+
+**Initial-Commit: Desktop-Tamagotchi Electron-App** (`4183371`)
+- Transparentes, klickdurchlässiges Overlay-Fenster (Electron), Tray-Menü (Füttern/Spielen/
+  Streicheln), Pixel-Sprite-Animation, Drag-Verhalten, Sprechblasen, Stats (hunger/mood/energy)
+  mit Zeitverfall.
