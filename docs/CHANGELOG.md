@@ -4,6 +4,12 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Echter "Wheee"-Sound statt Synthese** (`renderer/sound.js`, `renderer/sounds/wheee.mp3`)
+- Nutzerbereitgestellte MP3 ersetzt den bisherigen Web-Audio-Pitch-Sweep in `playWhee()`.
+- `new Audio('sounds/wheee.mp3')`, per `currentTime = 0` vor jedem `.play()` retriggerbar für
+  schnell aufeinanderfolgende Würfe; `.play()`-Fehler (fehlende Datei, Autoplay-Policy) werden
+  stillschweigend geschluckt, damit ein Wurf deswegen nie crasht.
+
 **Multi-Monitor-Unterstützung, aktivierbar über Tray** (`main.js`, `renderer/pet.js`)
 - Neue Checkbox "Mehrere Bildschirme" im Tray-Menü (aus, per Default, wie bisher), persistiert in
   `userData/grumpy-settings.json` (analog zu den Stats), überlebt also einen Neustart.

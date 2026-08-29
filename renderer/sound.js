@@ -1,4 +1,5 @@
-// Winzige, synthetisierte Soundeffekte über die Web Audio API — keine Audio-Dateien nötig.
+// Meist winzige, synthetisierte Soundeffekte über die Web Audio API (keine Audio-Dateien
+// nötig), bis auf den Wurf-Sound, der eine echte MP3 abspielt (renderer/sounds/wheee.mp3).
 // Hinweis: Browsern erlauben Audio erst nach einer echten Nutzer-Geste im Fenster;
 // bis der Spieler das erste Mal auf das Tier geklickt hat, bleibt es stumm.
 
@@ -42,26 +43,17 @@ function playBounce() {
   beep(300, 0.07, 'triangle', 0, 0.04);
 }
 
-// Gleitender Pitch (rauf, kurz gehalten, wieder leicht runter) fürs Werfen — klassisches "Wheee!".
+// Echte Aufnahme fürs Werfen statt synthetisiertem Sweep.
+const wheeeAudio = new Audio('sounds/wheee.mp3');
+wheeeAudio.volume = 0.6;
+
 function playWhee() {
-  const ctx = getCtx();
-  const osc = ctx.createOscillator();
-  const g = ctx.createGain();
-  osc.type = 'sine';
-  osc.connect(g).connect(ctx.destination);
-
-  const start = ctx.currentTime;
-  const duration = 0.5;
-  osc.frequency.setValueAtTime(320, start);
-  osc.frequency.exponentialRampToValueAtTime(900, start + duration * 0.55);
-  osc.frequency.exponentialRampToValueAtTime(650, start + duration);
-
-  g.gain.setValueAtTime(0.0001, start);
-  g.gain.exponentialRampToValueAtTime(0.06, start + 0.05);
-  g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-
-  osc.start(start);
-  osc.stop(start + duration);
+  try {
+    wheeeAudio.currentTime = 0;
+    wheeeAudio.play().catch(() => {});
+  } catch {
+    // z.B. wenn die Datei fehlt — Wurf soll deswegen nicht crashen.
+  }
 }
 
 module.exports = { playFeed, playPlay, playPet, playBounce, playWhee };
