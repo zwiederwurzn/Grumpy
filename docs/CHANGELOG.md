@@ -4,6 +4,25 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Zwei weitere Kostüm-Teile: Sonnenbrille + Krone** (`renderer/sprites.js`, `renderer/pet.js`,
+`renderer/index.html`, `renderer/style.css`, `main.js`)
+- **Sonnenbrille 🕶️** (ab Level 4): `SUNGLASSES_ROW` — ein durchgehendes Visier statt zweier
+  Einzelgläser, damit sie sich auch optisch von der normalen Brille abhebt, nicht nur durch die
+  (gleiche) Farbe. Überdeckt dieselbe Augen-Zeile.
+- **Krone 👑** (ab Level 6): `CROWN_ROWS` — Zacken-Andeutung + goldenes Band, sitzt wie der Hut
+  über Zeile 0.
+- `drawAccessories()` in `sprites.js` um beide erweitert; da alle vier "oberen" Kostüme (Hut/Krone,
+  Brille/Sonnenbrille) sich jeweils dieselbe Zeile teilen, gewinnt bei gleichzeitiger Aktivierung
+  einfach das zuletzt gezeichnete (Krone vor Hut, Sonnenbrille vor Brille) — kein Konflikt, nur
+  Überdeckung.
+- `ACCESSORY_DEFS`/`DEFAULT_ACCESSORIES` um beide ergänzt; da der bestehende Klick-Handler generisch
+  über alle `.accessory`-Elemente läuft, brauchte es dafür keine weitere Logik, nur die neuen
+  Buttons in `index.html` + Einträge in den beiden Konstanten.
+- `#accessory-buttons`/`#action-buttons` bekommen `flex-wrap` + `max-width: 130px`, damit die jetzt
+  5 Kostüm-Buttons nicht in einer einzigen, sehr breiten Reihe stehen.
+- Debug-Menü um "Sonnenbrille umschalten"/"Krone umschalten" ergänzt (bypassen die Level-Sperre
+  absichtlich, zu Testzwecken).
+
 **Hut/Brille-Ausrichtung gefixt + Schal als erstes level-gesperrtes Kostüm** (`renderer/sprites.js`,
 `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
 - **Bugfix**: `HAT_ROWS`/`GLASSES_ROW` waren 13 Zeichen breit, `BODY_ROWS` (das eigentliche Sprite)

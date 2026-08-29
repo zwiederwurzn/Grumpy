@@ -19,6 +19,8 @@ const ACCESSORY_DEFS = {
   hat: { unlockLevel: 1 },
   glasses: { unlockLevel: 1 },
   scarf: { unlockLevel: 3 },
+  sunglasses: { unlockLevel: 4 },
+  crown: { unlockLevel: 6 },
 };
 
 let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
@@ -75,7 +77,7 @@ const GRUMPY_PHRASES = [
 ];
 const GRUMPY_CHANCE = 0.25;
 
-const DEFAULT_ACCESSORIES = { hat: false, glasses: false, scarf: false };
+const DEFAULT_ACCESSORIES = { hat: false, glasses: false, scarf: false, sunglasses: false, crown: false };
 const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: { ...DEFAULT_ACCESSORIES } };
 
 // Startwert aus window.screen (deckt sich im Single-Monitor-Fall exakt mit dem, was
@@ -679,5 +681,7 @@ ipcRenderer.on('debug', (_event, action) => {
   else if (action === 'toggle-hat') debugToggleAccessory('hat');
   else if (action === 'toggle-glasses') debugToggleAccessory('glasses');
   else if (action === 'toggle-scarf') debugToggleAccessory('scarf');
+  else if (action === 'toggle-sunglasses') debugToggleAccessory('sunglasses');
+  else if (action === 'toggle-crown') debugToggleAccessory('crown');
   else if (action === 'reset') debugReset();
 });

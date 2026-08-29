@@ -71,9 +71,9 @@ hinaus weiter — bei "Erwachsen" (20 careMinutes) hört das Zählen nicht auf.
   `updateLevelDisplay()`.
 - Bei Level-Aufstieg: Sprechblase + Sound, analog zum Wachstum. Beim Laden eines gespeicherten
   Standes ohne erneute Meldung übernommen (`applyLevel(false)`).
-- Erste Freischaltung darüber: Schal 🧣 ab Level 3 (`ACCESSORY_DEFS`). Hut/Brille bleiben ab
-  Level 1 frei verfügbar. Gesperrte Kostüm-Buttons sind ausgegraut; ein Klick zeigt "Erst ab
-  Level X!" statt den Zustand zu ändern.
+- Kostüm-Freischaltungen (`ACCESSORY_DEFS`): Hut/Brille ab Level 1 (immer frei), Schal 🧣 ab
+  Level 3, Sonnenbrille 🕶️ ab Level 4, Krone 👑 ab Level 6. Gesperrte Kostüm-Buttons sind
+  ausgegraut; ein Klick zeigt "Erst ab Level X!" statt den Zustand zu ändern.
 
 ## Sonderzustände ohne direkten Stat-Bezug
 

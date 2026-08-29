@@ -121,7 +121,10 @@ html, body {
 #action-buttons,
 #accessory-buttons {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 6px;
+  max-width: 130px;
 }
 
 .mini-btn {
