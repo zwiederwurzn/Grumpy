@@ -94,7 +94,9 @@ function isSick() {
   return stats.hunger < 15 || stats.mood < 15;
 }
 
+let debugNightOverride = null; // null = echte Uhrzeit, true/false = per Debug-Menü erzwungen
 function isNightTime() {
+  if (debugNightOverride !== null) return debugNightOverride;
   const h = new Date().getHours();
   return h >= 23 || h < 7;
 }
@@ -567,3 +569,83 @@ ipcRenderer.invoke('get-screen-bounds').then((b) => {
   if (b) applyScreenBounds(b.width, b.height);
 });
 ipcRenderer.on('screen-bounds', (_event, b) => applyScreenBounds(b.width, b.height));
+
+// Debug-Menü (Tray): löst Funktionen direkt aus, ohne auf Timer/Zufall/Uhrzeit zu warten.
+function debugSetStats(hunger, mood, energy) {
+  stats.hunger = clamp(hunger);
+  stats.mood = clamp(mood);
+  stats.energy = clamp(energy);
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
+}
+
+function debugThrow() {
+  direction = Math.random() < 0.5 ? -1 : 1;
+  vx = 900 * direction;
+  vy = -700;
+  mode = 'fly';
+  showBubble('Wheee! 🌀', 1200);
+  sound.playWhee();
+}
+
+function debugToggleNight() {
+  debugNightOverride = !(debugNightOverride === true);
+  applySleepState();
+}
+
+// Springt zur nächsten Wachstumsstufe (zyklisch); da Level denselben careMinutes-Zähler
+// nutzt, springt beim Zurückspringen auf Baby (careMinutes=0) auch das Level auf 1 zurück
+// — im Debug-Kontext erwartet/gewollt (voller Reset dieses Zweigs).
+function debugCycleGrowth() {
+  const idx = GROWTH_STAGES.findIndex((s) => s.scale === SCALE);
+  const next = GROWTH_STAGES[(idx + 1) % GROWTH_STAGES.length];
+  stats.careMinutes = next.minCareMinutes;
+  applyGrowth();
+  applyLevel();
+  saveStats();
+}
+
+function debugLevelUp() {
+  stats.careMinutes = (stats.careMinutes || 0) + LEVEL_STEP;
+  applyLevel();
+  applyGrowth();
+  saveStats();
+}
+
+function debugToggleAccessory(key) {
+  stats.accessories[key] = !stats.accessories[key];
+  syncAccessoryButtons();
+  saveStats();
+}
+
+function debugReset() {
+  stats.hunger = 80;
+  stats.mood = 80;
+  stats.energy = 80;
+  stats.careMinutes = 0;
+  stats.accessories = { hat: false, glasses: false };
+  setScale(GROWTH_STAGES[0].scale);
+  currentLevel = 1;
+  updateLevelDisplay();
+  updateStatBars();
+  reportStatStatus();
+  syncAccessoryButtons();
+  saveStats();
+  showBubble('Debug-Reset!', 1500);
+}
+
+ipcRenderer.on('debug', (_event, action) => {
+  if (action === 'feed') feed();
+  else if (action === 'play') play();
+  else if (action === 'pet') petAction();
+  else if (action === 'throw') debugThrow();
+  else if (action === 'sick') debugSetStats(10, 10, stats.energy);
+  else if (action === 'full') debugSetStats(100, 100, 100);
+  else if (action === 'toggle-night') debugToggleNight();
+  else if (action === 'grow') debugCycleGrowth();
+  else if (action === 'level-up') debugLevelUp();
+  else if (action === 'toggle-hat') debugToggleAccessory('hat');
+  else if (action === 'toggle-glasses') debugToggleAccessory('glasses');
+  else if (action === 'reset') debugReset();
+});

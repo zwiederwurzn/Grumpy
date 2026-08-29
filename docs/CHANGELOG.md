@@ -4,6 +4,20 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Debug-Menü über Tray** (`main.js`, `renderer/pet.js`)
+- Neues Tray-Submenü "Debug" mit direkten Triggern für alle Kernfunktionen, ohne auf Timer/
+  Zufall/Uhrzeit warten zu müssen: Füttern, Spielen, Streicheln, Werfen simulieren, Stats auf
+  kritisch/voll setzen, Nacht/Tag erzwingen, Wachstum zur nächsten Stufe springen, Level +1,
+  Hut/Brille umschalten, Alles zurücksetzen.
+- `main.js` sendet Aktionen per neuem `'debug'`-IPC-Event (`sendDebug()`) an den Renderer, der sie
+  in einem einzigen `ipcRenderer.on('debug', ...)`-Dispatcher entgegennimmt.
+- **Nacht/Tag erzwingen** führt einen `debugNightOverride`-Schalter ein (`null` = echte Uhrzeit,
+  `true`/`false` = erzwungen); `isNightTime()` prüft ihn zuerst. Bleibt bis zum nächsten Neustart
+  aktiv, kein Persistenz-/Auto-Revert-Mechanismus nötig für ein reines Debug-Werkzeug.
+- **Wachstum: nächste Stufe** springt zyklisch durch `GROWTH_STAGES`; da Level denselben
+  `careMinutes`-Zähler nutzt, setzt ein Sprung zurück auf Baby (`careMinutes = 0`) auch das Level
+  zurück auf 1 — im Debug-Kontext ein gewollter Seiteneffekt (voller Reset dieses Zweigs), kein Bug.
+
 **Level-Progress-System** (`renderer/index.html`, `renderer/pet.js`)
 - Nutzt denselben `stats.careMinutes`-Zähler wie das Wachstum, statt eine zweite parallele
   Fortschrittsgröße einzuführen — läuft aber über die Wachstumsstufen hinaus weiter: "Erwachsen"

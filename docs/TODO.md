@@ -7,7 +7,6 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
       bitte konkret sagen)
 - [ ] Weitere Kostüm-Teile über Hut/Brille hinaus (z. B. Schal, Krone, Sonnenbrille-Variante),
       Freischaltung an Level-Schwellen gekoppelt (Level-Zähler existiert jetzt, Freischalt-Logik noch nicht)
-- [ ] Debug-Menü, um alle Funktionen zu testen (über Tray zu öffnen)
 
 ## In Arbeit
 _(nichts in Arbeit)_
@@ -60,3 +59,6 @@ _(nichts in Arbeit)_
 - [x] Level-Progress-System: nutzt careMinutes weiter über die Wachstumsstufen hinaus,
       alle 5 careMinutes ein Level, Anzeige "Stats · Lvl X" im Panel (`renderer/pet.js`,
       `renderer/index.html`)
+- [x] Debug-Menü über Tray: direkte Trigger für alle Kernfunktionen (Füttern/Spielen/Streicheln/
+      Werfen, Stats kritisch/voll, Nacht/Tag erzwingen, Wachstum/Level, Kostüme, Reset)
+      (`main.js`, `renderer/pet.js`)

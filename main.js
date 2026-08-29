@@ -201,6 +201,10 @@ function toggleVisibility() {
   win.isVisible() ? win.hide() : win.show();
 }
 
+function sendDebug(action) {
+  win.webContents.send('debug', action);
+}
+
 // Der Tray ist nur noch für Einstellungen zuständig — Füttern/Spielen/Streicheln
 // laufen über das Rechtsklick-Panel direkt am Tier.
 function createTray() {
@@ -238,6 +242,27 @@ function createTray() {
       submenu: [
         { label: 'Aufnahme (MP3)', type: 'radio', checked: wheeSource === 'mp3', click: () => applyWheeSource('mp3') },
         { label: 'Synthese (Sweep)', type: 'radio', checked: wheeSource === 'synth', click: () => applyWheeSource('synth') },
+      ],
+    },
+    {
+      label: 'Debug',
+      submenu: [
+        { label: 'Füttern', click: () => sendDebug('feed') },
+        { label: 'Spielen', click: () => sendDebug('play') },
+        { label: 'Streicheln', click: () => sendDebug('pet') },
+        { label: 'Werfen simulieren', click: () => sendDebug('throw') },
+        { type: 'separator' },
+        { label: 'Stats: kritisch (krank)', click: () => sendDebug('sick') },
+        { label: 'Stats: voll (100%)', click: () => sendDebug('full') },
+        { type: 'separator' },
+        { label: 'Nacht/Tag erzwingen', click: () => sendDebug('toggle-night') },
+        { label: 'Wachstum: nächste Stufe', click: () => sendDebug('grow') },
+        { label: 'Level +1', click: () => sendDebug('level-up') },
+        { type: 'separator' },
+        { label: 'Hut umschalten', click: () => sendDebug('toggle-hat') },
+        { label: 'Brille umschalten', click: () => sendDebug('toggle-glasses') },
+        { type: 'separator' },
+        { label: 'Alles zurücksetzen', click: () => sendDebug('reset') },
       ],
     },
     { type: 'separator' },
