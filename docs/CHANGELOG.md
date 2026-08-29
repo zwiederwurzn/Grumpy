@@ -4,6 +4,21 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**UI-Feintuning: Panel-Buttons im NES-Stil vereinheitlicht** (`renderer/style.css`)
+- `.mini-btn` (Aktionen + Kostüme) von weicher runder Pille mit Blur-Schatten (`border-radius:50%`,
+  `box-shadow: 0 2px 6px rgba(...)`) auf dieselbe Sprache wie `#bubble` umgestellt: harter
+  2px-Rand in `#101010`, harter Versatz-Schatten `2px 2px 0 #101010`, leicht abgerundete Ecken
+  (`6px`, nicht komplett eckig) statt Kreis.
+- Neuer Hover/Active-Zustand: Button "hebt sich" beim Hover (`translate(-1px,-1px)` + größerer
+  Schatten `3px 3px`), "drückt sich rein" beim Klick (`translate(0,0)` + kleinerer Schatten
+  `1px 1px`) — klassisches Chunky-Button-Feedback, gesperrte Kostüm-Buttons bleiben davon
+  ausgenommen (`.locked:hover`/`:active` setzen die Basis-Werte zurück).
+- Aktiver Kostüm-Zustand vereinfacht: nur noch goldener Hintergrund (`#ffcb47`, erbt Rand/Schatten
+  von `.mini-btn`), der vorherige zusätzliche Ring-Glow (`box-shadow: 0 0 0 2px ...`) raus, da er
+  nicht zur harteckigen Optik passte.
+- Zweck: Panel und Sprechblase sollen als ein Stil wirken statt zwei unterschiedliche UI-Sprachen
+  (weich vs. hart) nebeneinander zu zeigen.
+
 **Zwei weitere Kostüm-Teile: Sonnenbrille + Krone** (`renderer/sprites.js`, `renderer/pet.js`,
 `renderer/index.html`, `renderer/style.css`, `main.js`)
 - **Sonnenbrille 🕶️** (ab Level 4): `SUNGLASSES_ROW` — ein durchgehendes Visier statt zweier

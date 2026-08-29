@@ -3,8 +3,8 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] UI weiter verfeinern (Panel-Layout ist jetzt gruppiert/beschriftet — falls noch was stört,
-      bitte konkret sagen)
+- [ ] UI weiter verfeinern (Panel-Buttons sind jetzt im NES-Stil vereinheitlicht — falls noch
+      was stört, bitte konkret sagen)
 
 ## In Arbeit
 _(nichts in Arbeit)_
@@ -65,3 +65,6 @@ _(nichts in Arbeit)_
       Buttons (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
 - [x] Sonnenbrille 🕶️ (ab Level 4) und Krone 👑 (ab Level 6) als weitere Kostüm-Teile
       (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`, `main.js`)
+- [x] Panel-Buttons im NES-Stil vereinheitlicht (harter Rand + harter Schatten statt runder
+      Pille mit Blur-Schatten), passend zur Sprechblase; Hover-/Klick-"Lift"-Feedback ergänzt
+      (`renderer/style.css`)
