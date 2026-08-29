@@ -261,6 +261,7 @@ function createTray() {
         { type: 'separator' },
         { label: 'Hut umschalten', click: () => sendDebug('toggle-hat') },
         { label: 'Brille umschalten', click: () => sendDebug('toggle-glasses') },
+        { label: 'Schal umschalten', click: () => sendDebug('toggle-scarf') },
         { type: 'separator' },
         { label: 'Alles zurücksetzen', click: () => sendDebug('reset') },
       ],

@@ -8,6 +8,7 @@ const COLORS = {
   K: '#2b1d0e', // Pupille
   P: '#ff9fb0', // Wangen
   M: '#7a3b1e', // offener Mund
+  C: '#c0392b', // Schal
 };
 
 const BODY_ROWS = [
@@ -33,12 +34,20 @@ const FEET_B = '..BB....BB..';
 const NO_CHEEKS_ROW = 'BOOOOOOOOOOB';
 
 // Kostüm-Overlays: eigene kleine Pixel-Rows, die zusätzlich zum Frame gezeichnet werden.
-// HAT_ROWS sitzt direkt über Zeile 0 (Kopf), GLASSES_ROW ersetzt/überdeckt Zeile 4 (Augen).
+// Alle Rows sind bewusst 12 Zeichen breit, exakt wie BODY_ROWS (nicht GRID_WIDTH=13,
+// das schon vorher nicht zur tatsächlichen Sprite-Breite passte) — sonst sitzen sie
+// leicht schief zum eigentlichen Körper.
+// HAT_ROWS sitzt direkt über Zeile 0 (Kopf), GLASSES_ROW überdeckt Zeile 4 (Augen),
+// SCARF_ROWS überdeckt Zeile 7 (Mundbereich) + eine hängende Spitze in Zeile 8.
 const HAT_ROWS = [
-  '.....BBB.....',
-  '...BBBBBBB...',
+  '....BBB.....',
+  '..BBBBBBB...',
 ];
-const GLASSES_ROW = '..BBB..BBB...';
+const GLASSES_ROW = '..BBB..BBB..';
+const SCARF_ROWS = [
+  '.CCCCCCCCCC.',
+  '........CC..',
+];
 
 function buildFrame({ blink = false, eating = false, feet = 'A', sad = false } = {}) {
   const rows = BODY_ROWS.slice();
@@ -90,9 +99,9 @@ function drawPixelRow(ctx, row, originX, y, scale) {
   }
 }
 
-// Zeichnet Hut/Brille zusätzlich zum Frame, falls aktiviert. Muss nach drawFrame()
-// aufgerufen werden, damit die Brille die Augen überdeckt statt umgekehrt.
-function drawAccessories(ctx, originX, originY, scale, { hat, glasses } = {}) {
+// Zeichnet Hut/Brille/Schal zusätzlich zum Frame, falls aktiviert. Muss nach drawFrame()
+// aufgerufen werden, damit z.B. die Brille die Augen überdeckt statt umgekehrt.
+function drawAccessories(ctx, originX, originY, scale, { hat, glasses, scarf } = {}) {
   if (hat) {
     HAT_ROWS.forEach((row, i) => {
       drawPixelRow(ctx, row, originX, originY - (HAT_ROWS.length - i) * scale, scale);
@@ -100,6 +109,11 @@ function drawAccessories(ctx, originX, originY, scale, { hat, glasses } = {}) {
   }
   if (glasses) {
     drawPixelRow(ctx, GLASSES_ROW, originX, originY + 4 * scale, scale);
+  }
+  if (scarf) {
+    SCARF_ROWS.forEach((row, i) => {
+      drawPixelRow(ctx, row, originX, originY + (7 + i) * scale, scale);
+    });
   }
 }
 

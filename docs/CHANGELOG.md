@@ -4,6 +4,23 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Hut/Brille-Ausrichtung gefixt + Schal als erstes level-gesperrtes Kostüm** (`renderer/sprites.js`,
+`renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
+- **Bugfix**: `HAT_ROWS`/`GLASSES_ROW` waren 13 Zeichen breit, `BODY_ROWS` (das eigentliche Sprite)
+  aber nur 12 — ein Vorher-schon-vorhandener Mismatch zwischen `GRID_WIDTH=13` und der tatsächlichen
+  Zeilenbreite, den meine Kostüm-Rows übernommen hatten. Auf 12 Zeichen korrigiert und neu zentriert;
+  `GRID_WIDTH` selbst bewusst nicht angefasst, da das Physik-Konstanten in `pet.js` berührt hätte,
+  die ich ohne Display nicht gegentesten kann — der 1px-Rand dort ist optisch irrelevant.
+- **Schal 🧣**: neue `SCARF_ROWS` (Farbe `C`, neu in `COLORS`) über Zeile 7 (Mundbereich) + hängende
+  Spitze in Zeile 8. Erstes Kostüm-Teil, das an Level gebunden ist (`ACCESSORY_DEFS.scarf.unlockLevel
+  = 3`) — Hut/Brille bleiben ab Level 1 frei.
+- **Freischalt-UI**: gesperrte Buttons zeigen `.locked` (ausgegraut, `cursor:not-allowed`); Klick
+  zeigt "Erst ab Level X!" statt zu toggeln. `syncAccessoryButtons()` wird jetzt auch von
+  `applyLevel()` aufgerufen, damit neu erreichte Level sofort sichtbar entsperren.
+- `DEFAULT_ACCESSORIES`-Konstante eingeführt, damit Default-Werte nicht mehr an drei Stellen
+  (Initial-State, Lade-Fallback, Debug-Reset) einzeln gepflegt werden müssen.
+- Debug-Menü um "Schal umschalten" ergänzt (bypasst die Level-Sperre absichtlich, zu Testzwecken).
+
 **Debug-Menü über Tray** (`main.js`, `renderer/pet.js`)
 - Neues Tray-Submenü "Debug" mit direkten Triggern für alle Kernfunktionen, ohne auf Timer/
   Zufall/Uhrzeit warten zu müssen: Füttern, Spielen, Streicheln, Werfen simulieren, Stats auf

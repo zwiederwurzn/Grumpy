@@ -14,6 +14,13 @@ const GROWTH_STAGES = [
 const LEVEL_STEP = 5; // careMinutes pro Level
 let currentLevel = 1;
 
+// Hut/Brille frei verfügbar; weitere Kostüm-Teile schalten sich per Level frei.
+const ACCESSORY_DEFS = {
+  hat: { unlockLevel: 1 },
+  glasses: { unlockLevel: 1 },
+  scarf: { unlockLevel: 3 },
+};
+
 let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
 const TOP_PAD = 3; // Reihen Puffer über dem Sprite, für Herzen
 let SPRITE_W = GRID_WIDTH * SCALE;
@@ -50,10 +57,26 @@ const GRUMPY_PHRASES = [
   'Nicht mal ein Keks für mich?',
   'Dein WLAN ist auch lahm, oder?',
   'Pff.',
+  'Du bist auch nicht das, was du dir mit 20 erträumt hast.',
+  'Ich hab dein Task-Manager-Fenster gesehen. Traurig.',
+  'Wenn ich sterbe, merkst du es erst nach drei Tagen.',
+  'Du fütterst mich, aber wer füttert eigentlich dich emotional?',
+  'Ich bin das Einzige hier, das ehrlich zu dir ist.',
+  'Andere haben Kinder. Du hast mich. Rechne selbst.',
+  'Ich bin nur ein paar Pixel von deiner Aufmerksamkeitsspanne entfernt.',
+  'Deine Motivation ist tot. Ich hab sie beerdigt.',
+  'Ich hab schon Fenster gesehen, die öfter geschlossen wurden als deine Ambitionen.',
+  'Wenn Verzweiflung ein Icon hätte, wär ich\'s.',
+  'Du redest mehr mit mir als mit echten Menschen. Denk mal drüber nach.',
+  'Ich simuliere Zuneigung. Genau wie du bei allen anderen.',
+  'Irgendwann bin ich weg, du merkst es nicht, und das sagt alles.',
+  'Ich hab aufgehört zu hoffen, kurz nachdem du aufgehört hast, dich zu bemühen.',
+  'Du bist die Hauptfigur in niemandes Geschichte. Nicht mal in meiner.',
 ];
 const GRUMPY_CHANCE = 0.25;
 
-const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: { hat: false, glasses: false } };
+const DEFAULT_ACCESSORIES = { hat: false, glasses: false, scarf: false };
+const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: { ...DEFAULT_ACCESSORIES } };
 
 // Startwert aus window.screen (deckt sich im Single-Monitor-Fall exakt mit dem, was
 // main.js liefert); wird ggf. gleich beim Start und bei jedem Multi-Monitor-Toggle
@@ -157,6 +180,7 @@ function applyLevel(announce = true) {
   if (next === currentLevel) return;
   currentLevel = next;
   updateLevelDisplay();
+  syncAccessoryButtons(); // neu freigeschaltete Kostüm-Teile sollen sofort entsperrt wirken
   if (announce) {
     showBubble(`Level ${currentLevel}! ⭐`, 2200);
     sound.playPet();
@@ -206,7 +230,9 @@ function reportStatStatus() {
 function syncAccessoryButtons() {
   accessoryButtons.forEach((btn) => {
     const key = btn.dataset.accessory;
+    const locked = currentLevel < (ACCESSORY_DEFS[key]?.unlockLevel || 1);
     btn.classList.toggle('active', !!stats.accessories[key]);
+    btn.classList.toggle('locked', locked);
   });
 }
 
@@ -221,7 +247,7 @@ async function loadPersistedStats() {
   stats.mood = clamp(saved.mood - ticks * moodDecayRate);
   stats.energy = clamp(saved.energy + ticks);
   stats.careMinutes = saved.careMinutes || 0;
-  stats.accessories = saved.accessories || { hat: false, glasses: false };
+  stats.accessories = { ...DEFAULT_ACCESSORIES, ...(saved.accessories || {}) };
   updateStatBars();
   reportStatStatus();
   applyGrowth(false);
@@ -378,6 +404,11 @@ btnPet.addEventListener('click', () => {
 accessoryButtons.forEach((btn) => {
   const key = btn.dataset.accessory;
   btn.addEventListener('click', () => {
+    const unlockLevel = ACCESSORY_DEFS[key]?.unlockLevel || 1;
+    if (currentLevel < unlockLevel) {
+      showBubble(`Erst ab Level ${unlockLevel}!`, 1500);
+      return;
+    }
     stats.accessories[key] = !stats.accessories[key];
     btn.classList.toggle('active', stats.accessories[key]);
     saveStats();
@@ -624,7 +655,7 @@ function debugReset() {
   stats.mood = 80;
   stats.energy = 80;
   stats.careMinutes = 0;
-  stats.accessories = { hat: false, glasses: false };
+  stats.accessories = { ...DEFAULT_ACCESSORIES };
   setScale(GROWTH_STAGES[0].scale);
   currentLevel = 1;
   updateLevelDisplay();
@@ -647,5 +678,6 @@ ipcRenderer.on('debug', (_event, action) => {
   else if (action === 'level-up') debugLevelUp();
   else if (action === 'toggle-hat') debugToggleAccessory('hat');
   else if (action === 'toggle-glasses') debugToggleAccessory('glasses');
+  else if (action === 'toggle-scarf') debugToggleAccessory('scarf');
   else if (action === 'reset') debugReset();
 });

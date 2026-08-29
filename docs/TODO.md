@@ -5,8 +5,8 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 ## Offen
 - [ ] UI weiter verfeinern (Panel-Layout ist jetzt gruppiert/beschriftet — falls noch was stört,
       bitte konkret sagen)
-- [ ] Weitere Kostüm-Teile über Hut/Brille hinaus (z. B. Schal, Krone, Sonnenbrille-Variante),
-      Freischaltung an Level-Schwellen gekoppelt (Level-Zähler existiert jetzt, Freischalt-Logik noch nicht)
+- [ ] Weitere Kostüm-Teile über Hut/Brille/Schal hinaus (z. B. Krone, Sonnenbrille-Variante) —
+      Freischalt-Mechanik (`ACCESSORY_DEFS`) steht jetzt, einfach neue Einträge + Pixel-Rows ergänzen
 
 ## In Arbeit
 _(nichts in Arbeit)_
@@ -62,3 +62,6 @@ _(nichts in Arbeit)_
 - [x] Debug-Menü über Tray: direkte Trigger für alle Kernfunktionen (Füttern/Spielen/Streicheln/
       Werfen, Stats kritisch/voll, Nacht/Tag erzwingen, Wachstum/Level, Kostüme, Reset)
       (`main.js`, `renderer/pet.js`)
+- [x] Hut/Brille-Ausrichtung gefixt (waren 1px zu breit für den tatsächlichen Sprite-Body) +
+      Schal 🧣 als erstes level-gesperrtes Kostüm (ab Level 3), Freischalt-UI für gesperrte
+      Buttons (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
