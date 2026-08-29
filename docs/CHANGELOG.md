@@ -4,6 +4,18 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Autostart-Option + synthetisierte Soundeffekte**
+
+- **Autostart** (`main.js`): Neuer Checkbox-Eintrag "Autostart mit Windows" im Tray-Menü, togglet
+  `app.setLoginItemSettings({ openAtLogin })`. Funktioniert zuverlässig erst in einer gepackten
+  `.exe` — im Dev-Modus (`electron .`) zeigt der Windows-Login-Eintrag auf die Electron-Binary,
+  nicht auf diese App (es gibt noch kein Packaging-Setup, siehe TODO).
+- **Soundeffekte** (`renderer/sound.js`, `renderer/pet.js`): Kurze Blip-Töne für Füttern, Spielen,
+  Streicheln sowie beim Abprallen im Wurf-Modus (`fly`), erzeugt per Web-Audio-`OscillatorNode` —
+  keine Audiodateien nötig, passend zum bestehenden Muster (Sprites/Tray-Icon sind ebenfalls
+  Code-generiert). Hinweis: Chromium erlaubt Audio erst nach einer echten Nutzer-Geste im
+  Fenster; vor dem ersten Klick aufs Tier bleiben auch Tray-ausgelöste Aktionen stumm.
+
 **Vier neue Features: Persistenz, Kranksein, Schlafmodus, Tray-Warnung**
 
 - **Persistenz** (`main.js`, `renderer/pet.js`): Stats werden in `userData/grumpy-stats.json`

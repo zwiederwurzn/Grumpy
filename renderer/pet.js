@@ -1,5 +1,6 @@
 const { ipcRenderer } = require('electron');
 const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon } = require('./sprites');
+const sound = require('./sound');
 
 const SCALE = 6;
 const TOP_PAD = 3; // Reihen Puffer über dem Sprite, für Herzen
@@ -177,6 +178,7 @@ function feed() {
   stats.hunger = clamp(stats.hunger + 30);
   temporaryMode('eat', 1800);
   showBubble('Lecker! 😋');
+  sound.playFeed();
   updateStatBars();
   reportStatStatus();
   saveStats();
@@ -188,6 +190,7 @@ function play() {
   showHearts(1500);
   temporaryMode('held', 1200);
   showBubble('Juhuu! 🎉');
+  sound.playPlay();
   updateStatBars();
   reportStatStatus();
   saveStats();
@@ -197,6 +200,7 @@ function petAction() {
   stats.mood = clamp(stats.mood + 15);
   showHearts(1400);
   showBubble('❤');
+  sound.playPet();
   updateStatBars();
   reportStatStatus();
   saveStats();
@@ -360,14 +364,17 @@ function update(dt) {
     if (spriteLeft <= 0) {
       spriteLeft = 0;
       vx = -vx * WALL_BOUNCE;
+      sound.playBounce();
     } else if (spriteLeft >= screenW - SPRITE_W) {
       spriteLeft = screenW - SPRITE_W;
       vx = -vx * WALL_BOUNCE;
+      sound.playBounce();
     }
 
     if (spriteTop < 0) {
       spriteTop = 0;
       vy = Math.abs(vy) * WALL_BOUNCE;
+      sound.playBounce();
     }
 
     if (spriteTop >= floorTop) {
@@ -375,6 +382,7 @@ function update(dt) {
       if (Math.abs(vy) > LANDING_SPEED) {
         vy = -vy * FLOOR_BOUNCE;
         vx *= 0.7; // Bodenreibung bei jedem Aufprall
+        sound.playBounce();
       } else {
         vy = 0;
         vx = 0;

@@ -123,6 +123,14 @@ function createTray() {
       label: 'Verstecken/Anzeigen',
       click: () => (win.isVisible() ? win.hide() : win.show()),
     },
+    {
+      label: 'Autostart mit Windows',
+      type: 'checkbox',
+      checked: app.getLoginItemSettings().openAtLogin,
+      // Greift nur bei einer gepackten .exe — im Dev-Modus (`electron .`) zeigt
+      // der Login-Eintrag auf die Electron-Binary selbst, nicht auf diese App.
+      click: (menuItem) => app.setLoginItemSettings({ openAtLogin: menuItem.checked }),
+    },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
   ]);

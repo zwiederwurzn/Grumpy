@@ -6,9 +6,7 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 - [ ] Wachstum/Alter: Sprite verändert sich nach längerer guter Pflege (Baby → erwachsen)
 - [ ] Mini-Spiel statt Instant-Reward bei "Spielen" (Klick-/Reaktionsspiel)
 - [ ] Entfernen von Füttern Spielen Streicheln im Tray; Tray soll nur noch für Einstellungen genutzt werden
-- [ ] Autostart mit Windows Option (im Tray)
 - [ ] Multi-Monitor-Unterstützung (aktuell nur `screen.getPrimaryDisplay()`)
-- [ ] Soundeffekte bei Füttern/Spielen/Streicheln/Werfen
 - [ ] Sprechblase soll nach rechts gehen und auch im Pixel Stile
 - [ ] Grumpy soll grundlos beleidigen und schwache Sprüche droppen (Name = Programm)
 - [ ] 
@@ -31,3 +29,6 @@ _(nichts in Arbeit)_
       (`renderer/sprites.js`, `renderer/pet.js`)
 - [x] Tray-Icon-Warnzeichen: rotes Badge + Tooltip-Hinweis, wenn ein Stat kritisch niedrig ist
       (`main.js`)
+- [x] Autostart mit Windows: Checkbox-Eintrag im Tray-Menü (`app.setLoginItemSettings`) (`main.js`)
+- [x] Soundeffekte bei Füttern/Spielen/Streicheln/Werfen — per Web Audio API synthetisiert,
+      keine Audio-Dateien nötig (`renderer/sound.js`, `renderer/pet.js`)

@@ -1,0 +1,45 @@
+// Winzige, synthetisierte Soundeffekte über die Web Audio API — keine Audio-Dateien nötig.
+// Hinweis: Browsern erlauben Audio erst nach einer echten Nutzer-Geste im Fenster;
+// bis der Spieler das erste Mal auf das Tier geklickt hat, bleibt es stumm.
+
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function beep(freq, duration = 0.1, type = 'square', delay = 0, gain = 0.05) {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.value = freq;
+  osc.connect(g).connect(ctx.destination);
+
+  const start = ctx.currentTime + delay;
+  g.gain.setValueAtTime(gain, start);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  osc.start(start);
+  osc.stop(start + duration);
+}
+
+function playFeed() {
+  beep(520, 0.09, 'square', 0);
+  beep(660, 0.09, 'square', 0.09);
+}
+
+function playPlay() {
+  beep(440, 0.08, 'square', 0);
+  beep(660, 0.08, 'square', 0.08);
+  beep(880, 0.12, 'square', 0.16);
+}
+
+function playPet() {
+  beep(700, 0.1, 'sine', 0, 0.04);
+}
+
+function playBounce() {
+  beep(300, 0.07, 'triangle', 0, 0.04);
+}
+
+module.exports = { playFeed, playPlay, playPet, playBounce };
