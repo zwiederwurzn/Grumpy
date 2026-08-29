@@ -45,10 +45,11 @@ function playBounce() {
   beep(300, 0.07, 'triangle', 0, 0.04);
 }
 
-// Echte Aufnahme fürs Werfen statt synthetisiertem Sweep. Die Datei selbst endet
-// abrupt, daher läuft sie über einen GainNode, der sie am Ende sanft ausblendet.
+// Wurf-Sound: entweder eine echte Aufnahme (MP3) oder der ursprüngliche synthetisierte
+// Sweep — per Tray umschaltbar (siehe main.js), beide teilen sich WHEE_VOLUME.
 let WHEE_VOLUME = 0.3; // Default; wird gleich per IPC vom im Tray gespeicherten Wert überschrieben
-const WHEE_FADE = 0.35; // Sekunden Fade-out am Ende
+let WHEE_SOURCE = 'mp3'; // 'mp3' | 'synth'
+const WHEE_FADE = 0.35; // Sekunden Fade-out am Ende der MP3
 const wheeeAudio = new Audio('sounds/wheee.mp3');
 wheeeAudio.preload = 'auto';
 
@@ -57,6 +58,13 @@ ipcRenderer.invoke('get-wheee-volume').then((v) => {
 });
 ipcRenderer.on('wheee-volume', (_event, v) => {
   WHEE_VOLUME = v;
+});
+
+ipcRenderer.invoke('get-wheee-source').then((s) => {
+  if (s === 'mp3' || s === 'synth') WHEE_SOURCE = s;
+});
+ipcRenderer.on('wheee-source', (_event, s) => {
+  WHEE_SOURCE = s;
 });
 
 let wheeeDuration = null;
@@ -74,7 +82,7 @@ function connectWheee() {
   return wheeeGain;
 }
 
-function playWhee() {
+function playWheeMp3() {
   try {
     const ctx = getCtx();
     const gain = connectWheee();
@@ -91,6 +99,36 @@ function playWhee() {
   } catch {
     // z.B. wenn die Datei fehlt — Wurf soll deswegen nicht crashen.
   }
+}
+
+// Ursprünglicher synthetisierter Sweep, bevor es die MP3-Aufnahme gab: gleitender
+// Pitch rauf, kurz gehalten, wieder leicht runter. Peak-Gain proportional zu
+// WHEE_VOLUME (0.1x davon, angelehnt an das ursprüngliche Verhältnis 0.06/0.6).
+function playWheeSynth() {
+  const ctx = getCtx();
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = 'sine';
+  osc.connect(g).connect(ctx.destination);
+
+  const start = ctx.currentTime;
+  const duration = 0.5;
+  const peak = WHEE_VOLUME * 0.1;
+  osc.frequency.setValueAtTime(320, start);
+  osc.frequency.exponentialRampToValueAtTime(900, start + duration * 0.55);
+  osc.frequency.exponentialRampToValueAtTime(650, start + duration);
+
+  g.gain.setValueAtTime(0.0001, start);
+  if (peak > 0.0001) g.gain.exponentialRampToValueAtTime(peak, start + 0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+
+  osc.start(start);
+  osc.stop(start + duration);
+}
+
+function playWhee() {
+  if (WHEE_SOURCE === 'synth') playWheeSynth();
+  else playWheeMp3();
 }
 
 module.exports = { playFeed, playPlay, playPet, playBounce, playWhee };

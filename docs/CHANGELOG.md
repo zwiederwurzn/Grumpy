@@ -4,6 +4,16 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Wheee-Sound umschaltbar: MP3 vs. Synthese** (`main.js`, `renderer/sound.js`)
+- Neues Tray-Submenü "Wheee-Sound" mit 2 Radio-Optionen: "Aufnahme (MP3)" (Default) / "Synthese
+  (Sweep)". Persistiert (`wheeSource` in `grumpy-settings.json`), live über `'wheee-source'`-Event,
+  gleiches Muster wie Lautstärke/Multi-Monitor (`applyWheeSource()`, `get-wheee-source`).
+- `renderer/sound.js`: alte, durch die MP3 ersetzte Sweep-Implementierung als `playWheeSynth()`
+  wieder eingebaut; `playWheeMp3()` ist die bisherige Fade-out-Variante. `playWhee()` verzweigt nur
+  noch je nach `WHEE_SOURCE`. Beide teilen sich `WHEE_VOLUME` — beim Sweep skaliert der Peak-Gain
+  proportional dazu (`WHEE_VOLUME * 0.1`, abgeleitet vom ursprünglichen Verhältnis 0,06/0,6), inkl.
+  Schutz gegen `exponentialRampToValueAtTime` bei Lautstärke "Aus" (Ramp-Ziel darf nicht 0 sein).
+
 **Wheee-Lautstärke leiser + einstellbar über Tray** (`main.js`, `renderer/sound.js`)
 - Default deutlich von `0.6` auf `0.3` gesenkt (`DEFAULT_WHEE_VOLUME`).
 - Neues Tray-Submenü "Wheee-Lautstärke" mit 4 Radio-Optionen (Aus/Leise/Mittel/Laut =

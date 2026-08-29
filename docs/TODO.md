@@ -39,3 +39,5 @@ _(nichts in Arbeit)_
       (`main.js`, `renderer/pet.js`)
 - [x] Wheee-Lautstärke leiser (Default 0,3 statt 0,6) + einstellbar über Tray-Submenü
       (Aus/Leise/Mittel/Laut) (`main.js`, `renderer/sound.js`)
+- [x] Wheee-Sound umschaltbar zwischen MP3-Aufnahme und dem alten synthetisierten Sweep, über
+      Tray-Submenü (`main.js`, `renderer/sound.js`)

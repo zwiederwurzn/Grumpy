@@ -115,6 +115,8 @@ function buildTrayIconBuffer(warn = false) {
 let multiMonitor = false;
 const DEFAULT_WHEE_VOLUME = 0.3;
 let wheeVolume = DEFAULT_WHEE_VOLUME;
+const DEFAULT_WHEE_SOURCE = 'mp3';
+let wheeSource = DEFAULT_WHEE_SOURCE; // 'mp3' (Aufnahme) | 'synth' (synthetisierter Sweep)
 
 function applyMultiMonitor(enabled) {
   multiMonitor = enabled;
@@ -130,10 +132,17 @@ function applyWheeVolume(volume) {
   win.webContents.send('wheee-volume', wheeVolume);
 }
 
+function applyWheeSource(source) {
+  wheeSource = source;
+  updateSettings({ wheeSource });
+  win.webContents.send('wheee-source', wheeSource);
+}
+
 function createWindow() {
   const settings = loadSettings() || {};
   multiMonitor = settings.multiMonitor || false;
   wheeVolume = typeof settings.wheeVolume === 'number' ? settings.wheeVolume : DEFAULT_WHEE_VOLUME;
+  wheeSource = settings.wheeSource === 'synth' ? 'synth' : DEFAULT_WHEE_SOURCE;
   const bounds = computeWindowBounds(multiMonitor);
 
   win = new BrowserWindow({
@@ -175,6 +184,7 @@ function createWindow() {
   ipcMain.on('stat-status', (_event, warn) => setTrayWarn(warn));
   ipcMain.handle('get-screen-bounds', () => computeUsableSize(multiMonitor));
   ipcMain.handle('get-wheee-volume', () => wheeVolume);
+  ipcMain.handle('get-wheee-source', () => wheeSource);
 }
 
 let trayWarn = false;
@@ -219,6 +229,13 @@ function createTray() {
         { label: 'Leise', type: 'radio', checked: wheeVolume === 0.15, click: () => applyWheeVolume(0.15) },
         { label: 'Mittel', type: 'radio', checked: wheeVolume === 0.3, click: () => applyWheeVolume(0.3) },
         { label: 'Laut', type: 'radio', checked: wheeVolume === 0.5, click: () => applyWheeVolume(0.5) },
+      ],
+    },
+    {
+      label: 'Wheee-Sound',
+      submenu: [
+        { label: 'Aufnahme (MP3)', type: 'radio', checked: wheeSource === 'mp3', click: () => applyWheeSource('mp3') },
+        { label: 'Synthese (Sweep)', type: 'radio', checked: wheeSource === 'synth', click: () => applyWheeSource('synth') },
       ],
     },
     { type: 'separator' },
