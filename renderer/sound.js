@@ -3,6 +3,8 @@
 // Hinweis: Browsern erlauben Audio erst nach einer echten Nutzer-Geste im Fenster;
 // bis der Spieler das erste Mal auf das Tier geklickt hat, bleibt es stumm.
 
+const { ipcRenderer } = require('electron');
+
 let audioCtx = null;
 function getCtx() {
   if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -45,10 +47,17 @@ function playBounce() {
 
 // Echte Aufnahme fürs Werfen statt synthetisiertem Sweep. Die Datei selbst endet
 // abrupt, daher läuft sie über einen GainNode, der sie am Ende sanft ausblendet.
-const WHEE_VOLUME = 0.6;
+let WHEE_VOLUME = 0.3; // Default; wird gleich per IPC vom im Tray gespeicherten Wert überschrieben
 const WHEE_FADE = 0.35; // Sekunden Fade-out am Ende
 const wheeeAudio = new Audio('sounds/wheee.mp3');
 wheeeAudio.preload = 'auto';
+
+ipcRenderer.invoke('get-wheee-volume').then((v) => {
+  if (typeof v === 'number') WHEE_VOLUME = v;
+});
+ipcRenderer.on('wheee-volume', (_event, v) => {
+  WHEE_VOLUME = v;
+});
 
 let wheeeDuration = null;
 wheeeAudio.addEventListener('loadedmetadata', () => {

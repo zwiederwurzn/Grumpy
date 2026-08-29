@@ -37,3 +37,5 @@ _(nichts in Arbeit)_
       (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
 - [x] Multi-Monitor-Unterstützung, über Tray-Checkbox "Mehrere Bildschirme" aktivierbar, persistiert
       (`main.js`, `renderer/pet.js`)
+- [x] Wheee-Lautstärke leiser (Default 0,3 statt 0,6) + einstellbar über Tray-Submenü
+      (Aus/Leise/Mittel/Laut) (`main.js`, `renderer/sound.js`)

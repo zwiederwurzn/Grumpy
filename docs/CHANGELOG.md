@@ -4,6 +4,19 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Wheee-Lautstärke leiser + einstellbar über Tray** (`main.js`, `renderer/sound.js`)
+- Default deutlich von `0.6` auf `0.3` gesenkt (`DEFAULT_WHEE_VOLUME`).
+- Neues Tray-Submenü "Wheee-Lautstärke" mit 4 Radio-Optionen (Aus/Leise/Mittel/Laut =
+  0/0,15/0,3/0,5), persistiert in `grumpy-settings.json`, live über ein `'wheee-volume'`-Event an
+  den Renderer geschickt (`applyWheeVolume()`), ganz analog zum Multi-Monitor-Toggle.
+- Dabei einen latenten Bug behoben, den das Multi-Monitor-Feature gelegt hätte: `saveSettings()`
+  überschrieb bisher die komplette Settings-Datei statt nur das eine geänderte Feld — mit einer
+  zweiten Einstellung (`wheeVolume`) hätte das Umschalten der einen die andere stillschweigend
+  gelöscht. Neues `updateSettings(partial)` merged jetzt mit dem bestehenden Stand.
+- `renderer/sound.js` holt den aktuellen Wert per `ipcRenderer.invoke('get-wheee-volume')` beim
+  Start und hört danach auf `'wheee-volume'` für Live-Änderungen; `WHEE_VOLUME` ist dafür jetzt
+  `let` statt `const`.
+
 **Echter "Wheee"-Sound statt Synthese** (`renderer/sound.js`, `renderer/sounds/wheee.mp3`)
 - Nutzerbereitgestellte MP3 ersetzt den bisherigen Web-Audio-Pitch-Sweep in `playWhee()`.
 - `new Audio('sounds/wheee.mp3')`, per `currentTime = 0` vor jedem `.play()` retriggerbar für

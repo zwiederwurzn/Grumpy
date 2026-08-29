@@ -43,6 +43,13 @@ function saveSettings(data) {
   }
 }
 
+// Schreibt nur die übergebenen Felder, ohne andere gespeicherte Einstellungen zu überschreiben.
+function updateSettings(partial) {
+  const merged = { ...(loadSettings() || {}), ...partial };
+  saveSettings(merged);
+  return merged;
+}
+
 // Bounding-Box über alle angeschlossenen Displays, inkl. negativer Koordinaten für
 // Monitore links/oberhalb des Hauptbildschirms.
 function getVirtualBounds() {
@@ -106,17 +113,27 @@ function buildTrayIconBuffer(warn = false) {
 }
 
 let multiMonitor = false;
+const DEFAULT_WHEE_VOLUME = 0.3;
+let wheeVolume = DEFAULT_WHEE_VOLUME;
 
 function applyMultiMonitor(enabled) {
   multiMonitor = enabled;
-  saveSettings({ multiMonitor });
+  updateSettings({ multiMonitor });
   const bounds = computeWindowBounds(multiMonitor);
   win.setBounds(bounds);
   win.webContents.send('screen-bounds', computeUsableSize(multiMonitor));
 }
 
+function applyWheeVolume(volume) {
+  wheeVolume = volume;
+  updateSettings({ wheeVolume });
+  win.webContents.send('wheee-volume', wheeVolume);
+}
+
 function createWindow() {
-  multiMonitor = (loadSettings() || {}).multiMonitor || false;
+  const settings = loadSettings() || {};
+  multiMonitor = settings.multiMonitor || false;
+  wheeVolume = typeof settings.wheeVolume === 'number' ? settings.wheeVolume : DEFAULT_WHEE_VOLUME;
   const bounds = computeWindowBounds(multiMonitor);
 
   win = new BrowserWindow({
@@ -157,6 +174,7 @@ function createWindow() {
   ipcMain.on('save-stats', (_event, data) => saveStats(data));
   ipcMain.on('stat-status', (_event, warn) => setTrayWarn(warn));
   ipcMain.handle('get-screen-bounds', () => computeUsableSize(multiMonitor));
+  ipcMain.handle('get-wheee-volume', () => wheeVolume);
 }
 
 let trayWarn = false;
@@ -193,6 +211,15 @@ function createTray() {
       type: 'checkbox',
       checked: multiMonitor,
       click: (menuItem) => applyMultiMonitor(menuItem.checked),
+    },
+    {
+      label: 'Wheee-Lautstärke',
+      submenu: [
+        { label: 'Aus', type: 'radio', checked: wheeVolume === 0, click: () => applyWheeVolume(0) },
+        { label: 'Leise', type: 'radio', checked: wheeVolume === 0.15, click: () => applyWheeVolume(0.15) },
+        { label: 'Mittel', type: 'radio', checked: wheeVolume === 0.3, click: () => applyWheeVolume(0.3) },
+        { label: 'Laut', type: 'radio', checked: wheeVolume === 0.5, click: () => applyWheeVolume(0.5) },
+      ],
     },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
