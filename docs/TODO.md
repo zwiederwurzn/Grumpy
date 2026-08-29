@@ -5,8 +5,8 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 ## Offen
 - [ ] UI weiter verfeinern (Panel-Layout ist jetzt gruppiert/beschriftet — falls noch was stört,
       bitte konkret sagen)
-- [ ] Weitere Kostüm-Teile über Hut/Brille hinaus (z. B. Schal, Krone, Sonnenbrille-Variante) - Nach und nach mit Level Progress freischalten
-- [ ] Level-Progress-System
+- [ ] Weitere Kostüm-Teile über Hut/Brille hinaus (z. B. Schal, Krone, Sonnenbrille-Variante),
+      Freischaltung an Level-Schwellen gekoppelt (Level-Zähler existiert jetzt, Freischalt-Logik noch nicht)
 - [ ] Debug-Menü, um alle Funktionen zu testen (über Tray zu öffnen)
 
 ## In Arbeit
@@ -57,3 +57,6 @@ _(nichts in Arbeit)_
 - [x] Grumpy modifizierbar: Hut 🎩 und Brille 👓 über das Rechtsklick-Panel an-/ausziehbar,
       werden tatsächlich auf den Sprite gezeichnet (nicht nur UI-Toggle) und persistiert
       (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
+- [x] Level-Progress-System: nutzt careMinutes weiter über die Wachstumsstufen hinaus,
+      alle 5 careMinutes ein Level, Anzeige "Stats · Lvl X" im Panel (`renderer/pet.js`,
+      `renderer/index.html`)

@@ -8,6 +8,12 @@ const GROWTH_STAGES = [
   { minCareMinutes: 20, scale: 6, label: 'Erwachsen' },
 ];
 
+// Level nutzt denselben careMinutes-Zähler wie das Wachstum, läuft aber über die
+// Wachstumsstufen hinaus weiter (Erwachsen bei 20 ist nicht das Ende) — spätere
+// Kostüm-Freischaltungen sollen an Level-Schwellen hängen.
+const LEVEL_STEP = 5; // careMinutes pro Level
+let currentLevel = 1;
+
 let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
 const TOP_PAD = 3; // Reihen Puffer über dem Sprite, für Herzen
 let SPRITE_W = GRID_WIDTH * SCALE;
@@ -20,6 +26,7 @@ const panel = document.getElementById('pet-panel');
 const barHunger = document.getElementById('bar-hunger');
 const barMood = document.getElementById('bar-mood');
 const barEnergy = document.getElementById('bar-energy');
+const statsLabel = document.getElementById('stats-label');
 const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
@@ -135,6 +142,25 @@ function applyGrowth(announce = true) {
   }
 }
 
+function levelFor(careMinutes) {
+  return Math.floor((careMinutes || 0) / LEVEL_STEP) + 1;
+}
+
+function updateLevelDisplay() {
+  statsLabel.textContent = `Stats · Lvl ${currentLevel}`;
+}
+
+function applyLevel(announce = true) {
+  const next = levelFor(stats.careMinutes);
+  if (next === currentLevel) return;
+  currentLevel = next;
+  updateLevelDisplay();
+  if (announce) {
+    showBubble(`Level ${currentLevel}! ⭐`, 2200);
+    sound.playPet();
+  }
+}
+
 function framesForMode() {
   if (mode === 'eat') return FRAMES.eat;
   if (mode === 'held' || mode === 'fly') return FRAMES.held;
@@ -197,6 +223,7 @@ async function loadPersistedStats() {
   updateStatBars();
   reportStatStatus();
   applyGrowth(false);
+  applyLevel(false);
   syncAccessoryButtons();
 }
 
@@ -293,6 +320,7 @@ setInterval(() => {
   const avgStat = (stats.hunger + stats.mood + stats.energy) / 3;
   if (avgStat >= 50) stats.careMinutes = (stats.careMinutes || 0) + 0.1;
   applyGrowth();
+  applyLevel();
   updateStatBars();
   reportStatStatus();
   saveStats();
@@ -529,6 +557,7 @@ requestAnimationFrame((t) => {
 });
 
 updateStatBars();
+updateLevelDisplay();
 loadPersistedStats();
 applySleepState();
 scheduleNextBehavior();

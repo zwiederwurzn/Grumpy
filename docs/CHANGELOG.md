@@ -4,6 +4,20 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Level-Progress-System** (`renderer/index.html`, `renderer/pet.js`)
+- Nutzt denselben `stats.careMinutes`-Zähler wie das Wachstum, statt eine zweite parallele
+  Fortschrittsgröße einzuführen — läuft aber über die Wachstumsstufen hinaus weiter: "Erwachsen"
+  bei 20 careMinutes ist nicht das Ende, Level klettert danach unbegrenzt weiter.
+  `LEVEL_STEP = 5` → alle 5 careMinutes ein Level, Start bei Level 1 (`levelFor()`).
+- Anzeige ersetzt das bisher statische "Stats"-Gruppenlabel im Panel durch "Stats · Lvl X"
+  (`updateLevelDisplay()`, `#stats-label` in `index.html`).
+- Bei Aufstieg: Sprechblase + Sound (`applyLevel()`, analog zu `applyGrowth()`); beim Laden eines
+  gespeicherten Standes ohne erneute Meldung übernommen.
+- Gedacht als Basis für künftige Kostüm-Freischaltungen (Schal, Krone, ...) — die Freischalt-Logik
+  selbst kommt erst, wenn weitere Kostüm-Teile gebaut werden; aktuell bleiben Hut/Brille weiterhin
+  frei verfügbar.
+- `docs/STATS.md` um einen Abschnitt "Level" ergänzt.
+
 **Feintuning-Runde 2: Minispiel raus, Panel-Redesign, Kostüme (Hut/Brille)**
 - **Minispiel entfernt** (`renderer/pet.js`): kam beim Feedback nicht gut an ("macht generell
   keinen Spaß"). `startPlayMinigame()`/`endMinigame()` raus, `play()` wieder als direkte Belohnung

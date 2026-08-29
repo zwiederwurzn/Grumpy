@@ -60,6 +60,20 @@ Eigener Zähler `stats.careMinutes`, unabhängig von den drei Haupt-Stats, aber 
 - Bei Stufenwechsel: Sprechblase + Sound. Beim Laden eines gespeicherten Standes wird die Stufe
   ohne erneute Meldung übernommen.
 
+## Level
+
+Nutzt denselben `stats.careMinutes`-Zähler wie das Wachstum, läuft aber über die Wachstumsstufen
+hinaus weiter — bei "Erwachsen" (20 careMinutes) hört das Zählen nicht auf.
+
+- `LEVEL_STEP = 5`: alle 5 careMinutes ein Level, Start bei Level 1
+  (`levelFor = floor(careMinutes / 5) + 1`).
+- Angezeigt als "Stats · Lvl X" im Panel (ersetzt das reine "Stats"-Gruppenlabel), aktualisiert von
+  `updateLevelDisplay()`.
+- Bei Level-Aufstieg: Sprechblase + Sound, analog zum Wachstum. Beim Laden eines gespeicherten
+  Standes ohne erneute Meldung übernommen (`applyLevel(false)`).
+- Gedacht als künftige Freischalt-Basis für weitere Kostüm-Teile (Schal, Krone, ...) über Hut/
+  Brille hinaus — die Freischalt-Logik selbst existiert noch nicht, nur der Level-Zähler.
+
 ## Sonderzustände ohne direkten Stat-Bezug
 
 - **Schlaf**: 23–7 Uhr lokale Zeit schläft Grumpy automatisch (`isNightTime()`), unabhängig von den
