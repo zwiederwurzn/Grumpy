@@ -3,8 +3,15 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] UI weiter verfeinern (Panel-Buttons sind jetzt im NES-Stil vereinheitlicht — falls noch
-      was stört, bitte konkret sagen)
+- [ ] Mockup für Schlafsymbol zzz soll mehr pixel sein (3 Varianten)
+- [ ] Rework aller Kleidungsstücke. Mockup mit je 3 Varianten je item
+- [ ] 
+- [ ] 
+- [ ] 
+- [ ] 
+- [ ] 
+
+
 
 ## In Arbeit
 _(nichts in Arbeit)_
@@ -72,3 +79,6 @@ _(nichts in Arbeit)_
 - [x] Debug-Panel: freistehend an fester Bildschirmposition statt Tray-Submenü, über
       Tray-Checkbox "Debug-Panel" ein-/ausgeblendet (`main.js`, `renderer/index.html`,
       `renderer/style.css`, `renderer/pet.js`)
+- [x] Radialmenü umgesetzt: Rechtsklick-Panel ist jetzt ein Ring exakt um Grumpys
+      Sprite-Mittelpunkt (4 Buttons + 3-Punkte-Stats-Anzeige + Outfit-Flyout), ersetzt den
+      vertikalen Stack (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)

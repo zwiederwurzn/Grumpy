@@ -67,7 +67,7 @@ hinaus weiter — bei "Erwachsen" (20 careMinutes) hört das Zählen nicht auf.
 
 - `LEVEL_STEP = 5`: alle 5 careMinutes ein Level, Start bei Level 1
   (`levelFor = floor(careMinutes / 5) + 1`).
-- Angezeigt als "Stats · Lvl X" im Panel (ersetzt das reine "Stats"-Gruppenlabel), aktualisiert von
+- Angezeigt als "Lvl X"-Chip direkt neben den drei Stat-Punkten im Radialmenü, aktualisiert von
   `updateLevelDisplay()`.
 - Bei Level-Aufstieg: Sprechblase + Sound, analog zum Wachstum. Beim Laden eines gespeicherten
   Standes ohne erneute Meldung übernommen (`applyLevel(false)`).
@@ -79,6 +79,21 @@ hinaus weiter — bei "Erwachsen" (20 careMinutes) hört das Zählen nicht auf.
   Item zieht automatisch alles andere derselben Kategorie aus; erneuter Klick auf das aktive
   Item zieht es aus, ohne etwas anderes anzuziehen. Der Outfit-Bereich im Panel ist außerdem
   standardmäßig eingeklappt und öffnet sich erst über einen eigenen Button.
+
+## UI: Radialmenü statt vertikalem Panel
+
+Rechtsklick auf Grumpy öffnet keinen vertikalen Stack mehr, sondern ein Radialmenü, dessen Ring
+exakt um Grumpys Sprite-Mittelpunkt zentriert ist (`--sprite-center-y`, neu berechnet bei jedem
+Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
+
+- Vier Buttons sitzen direkt auf dem Ring: Füttern (NW), Spielen (NE), Streicheln (SO), Outfit (SW).
+- Die drei Stats werden nicht mehr als Balken mit Prozentzahl dargestellt, sondern als kompakte
+  3-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie, feste Farben). Die genaue Zahl geht
+  dabei nicht verloren: jeder Punkt hat einen Tooltip mit dem Prozentwert und wird zusätzlich mit
+  dem Stat-Wert dunkler/heller (Deckkraft 35–100 %), sodass der grobe Zustand weiterhin auf einen
+  Blick sichtbar bleibt.
+- Der Outfit-Button öffnet dieselbe Kategorien-Flyout wie zuvor (Kopf/Brille/Hals), jetzt als eigene
+  Box unterhalb des SW-Buttons statt in der vertikalen Spalte.
 
 ## Sonderzustände ohne direkten Stat-Bezug
 

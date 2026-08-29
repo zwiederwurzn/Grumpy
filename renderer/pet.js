@@ -33,9 +33,9 @@ const canvas = document.getElementById('pet-canvas');
 const wrapper = document.getElementById('pet-wrapper');
 const bubble = document.getElementById('bubble');
 const panel = document.getElementById('pet-panel');
-const barHunger = document.getElementById('bar-hunger');
-const barMood = document.getElementById('bar-mood');
-const barEnergy = document.getElementById('bar-energy');
+const dotHunger = document.getElementById('dot-hunger');
+const dotMood = document.getElementById('dot-mood');
+const dotEnergy = document.getElementById('dot-energy');
 const statsLabel = document.getElementById('stats-label');
 const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
@@ -138,6 +138,15 @@ function growthStageFor(careMinutes) {
   return stage;
 }
 
+// Sprite-Mitte (vom unteren Rand des Wrappers aus) ist immer GRID_HEIGHT*SCALE/2 =
+// 6*SCALE, unabhängig von TOP_PAD — der Herzen-Puffer oben verschiebt nur, wo der
+// Sprite innerhalb des Canvas anfängt, nicht seine eigene Höhe. Das Radialmenü
+// (#pet-panel) liest diesen Wert über --sprite-center-y, um exakt auf Grumpys
+// Mittelpunkt zentriert zu bleiben, auch wenn er über die Wachstumsstufen größer wird.
+function updateRadialAnchor() {
+  panel.style.setProperty('--sprite-center-y', `${6 * SCALE}px`);
+}
+
 // Skaliert Canvas/Hitbox auf die neue Sprite-Größe um, ohne die bisherige Pixel-Art
 // neu zeichnen zu müssen — "wachsen" heißt hier: größer, nicht neue Grafik.
 function setScale(newScale) {
@@ -149,6 +158,7 @@ function setScale(newScale) {
   floorTop = screenH - SPRITE_H;
   spriteLeft = clamp(spriteLeft, 0, screenW - SPRITE_W);
   if (mode !== 'fly') spriteTop = floorTop;
+  updateRadialAnchor();
 }
 
 // Reagiert auf main.js' aktuelle Bildschirm-/Arbeitsfläche (initial per invoke geholt,
@@ -178,7 +188,7 @@ function levelFor(careMinutes) {
 }
 
 function updateLevelDisplay() {
-  statsLabel.textContent = `Stats · Lvl ${currentLevel}`;
+  statsLabel.textContent = `Lvl ${currentLevel}`;
 }
 
 function applyLevel(announce = true) {
@@ -214,10 +224,15 @@ function showHearts(duration = 1400) {
   setTimeout(() => (hearting = false), duration);
 }
 
+// Punkte statt Balken (Variante C zeigt nur eine kompakte 3-Punkte-Anzeige). Genauer
+// Wert bleibt trotzdem greifbar: Deckkraft skaliert mit dem Stat, Tooltip zeigt den Prozentwert.
 function updateStatBars() {
-  barHunger.style.width = `${stats.hunger}%`;
-  barMood.style.width = `${stats.mood}%`;
-  barEnergy.style.width = `${stats.energy}%`;
+  dotHunger.style.opacity = 0.35 + (stats.hunger / 100) * 0.65;
+  dotHunger.title = `Hunger: ${Math.round(stats.hunger)}%`;
+  dotMood.style.opacity = 0.35 + (stats.mood / 100) * 0.65;
+  dotMood.title = `Laune: ${Math.round(stats.mood)}%`;
+  dotEnergy.style.opacity = 0.35 + (stats.energy / 100) * 0.65;
+  dotEnergy.title = `Energie: ${Math.round(stats.energy)}%`;
 }
 
 function saveStats() {
@@ -445,6 +460,12 @@ document.addEventListener('mousemove', (e) => {
   if (!over && panelOpen) {
     over = pointInRect(e.clientX, e.clientY, panel.getBoundingClientRect());
   }
+  // Outfit-Picker separat prüfen: er kann über die feste #pet-panel-Box hinausragen
+  // (variable Anzahl Kategorien/Items), #pet-panel selbst großzügig genug zu machen
+  // wäre fragil und müsste bei jeder neuen Kategorie nachjustiert werden.
+  if (!over && panelOpen && outfitOpen) {
+    over = pointInRect(e.clientX, e.clientY, outfitPicker.getBoundingClientRect());
+  }
   if (!over && debugPanelOpen) {
     over = pointInRect(e.clientX, e.clientY, debugPanel.getBoundingClientRect());
   }
@@ -615,6 +636,7 @@ requestAnimationFrame((t) => {
 
 updateStatBars();
 updateLevelDisplay();
+updateRadialAnchor();
 loadPersistedStats();
 applySleepState();
 scheduleNextBehavior();

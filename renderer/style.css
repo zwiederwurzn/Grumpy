@@ -78,16 +78,18 @@ html, body {
   opacity: 0;
 }
 
+/* Radiales Menü, zentriert auf Grumpys Sprite-Mittelpunkt (nicht auf dem Fenster/
+   Wrapper) — --sprite-center-y wird von pet.js bei jeder Wachstumsstufe neu gesetzt
+   (Sprite-Mitte = 6 * SCALE px über der Fußlinie, siehe setScale()). Die Box selbst
+   braucht eine echte Größe (nicht 0x0), sonst würde die Klickdurchlässigkeits-
+   Erkennung (getBoundingClientRect() in pet.js) den Ring/die Buttons nicht abdecken. */
 #pet-panel {
   position: absolute;
   left: 50%;
-  bottom: 100%;
-  transform: translateX(-50%);
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  bottom: var(--sprite-center-y, 36px);
+  width: 220px;
+  height: 240px;
+  transform: translate(-50%, 50%);
   opacity: 0;
   transition: opacity 0.15s ease;
   pointer-events: none;
@@ -98,16 +100,47 @@ html, body {
   pointer-events: auto;
 }
 
-.panel-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+#radial-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140px;
+  height: 140px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  pointer-events: none;
 }
 
-/* Kleine Gruppen-Beschriftung statt Trennlinien — liest sich auf jedem Desktop-
-   Hintergrund, da die Kontur (statt einer Box) für Kontrast sorgt. */
-.panel-label {
+#radial-stats {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, calc(-50% - 90px));
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(17, 20, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+
+.radial-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transition: opacity 0.2s ease;
+}
+
+#dot-hunger { background: #6bbf6b; }
+#dot-mood { background: #e3a63d; }
+#dot-energy { background: #e2574c; }
+
+/* Kleine Beschriftung ohne Hintergrund-Box — liest sich auf jedem Desktop-Hintergrund,
+   da die Kontur (statt einer Box) für Kontrast sorgt. */
+.pixel-label {
   font-family: 'Press Start 2P', system-ui, sans-serif;
   font-size: 6px;
   letter-spacing: 0.5px;
@@ -118,17 +151,52 @@ html, body {
     0 1px 0 #101010, 0 -1px 0 #101010;
 }
 
-#action-buttons {
+.radial-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #101010;
+  box-shadow: 2px 2px 0 #101010;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-/* Öffnet sich erst nach Klick auf #btn-outfit, statt alle Kostüm-Buttons sofort zu zeigen. */
+/* Radius 69px um die Sprite-Mitte, exakt auf dem Ring (Ø140px). */
+.radial-btn.dir-nw { transform: translate(calc(-50% - 49px), calc(-50% - 49px)); }
+.radial-btn.dir-ne { transform: translate(calc(-50% + 49px), calc(-50% - 49px)); }
+.radial-btn.dir-se { transform: translate(calc(-50% + 49px), calc(-50% + 49px)); }
+.radial-btn.dir-sw { transform: translate(calc(-50% - 49px), calc(-50% + 49px)); }
+
+.radial-btn.dir-nw:hover { transform: translate(calc(-50% - 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-ne:hover { transform: translate(calc(-50% + 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-se:hover { transform: translate(calc(-50% + 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-sw:hover { transform: translate(calc(-50% - 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
+
+.radial-btn:active { box-shadow: 1px 1px 0 #101010; }
+
+/* Öffnet sich erst nach Klick auf #btn-outfit, statt alle Kostüm-Buttons sofort zu zeigen.
+   Positioniert als eigene Flyout-Box unterhalb/links vom Outfit-Button (SW). */
 #outfit-picker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(-50% - 46px), calc(-50% + 82px));
   display: none;
   flex-direction: column;
   gap: 6px;
   align-items: flex-start;
+  background: rgba(17, 20, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  padding: 8px;
 }
 
 #outfit-picker.open {
@@ -194,53 +262,6 @@ html, body {
 .mini-btn.accessory.locked:active {
   transform: none;
   box-shadow: 2px 2px 0 #101010;
-}
-
-#stat-bars {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 74px;
-}
-
-.stat-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.stat-icon {
-  flex-shrink: 0;
-  width: 12px;
-  font-size: 9px;
-  text-align: center;
-  line-height: 1;
-}
-
-.bar-track {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-}
-
-.bar-fill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.25s ease;
-}
-
-.bar-fill.hunger {
-  background: #6bbf6b;
-}
-
-.bar-fill.mood {
-  background: #e3a63d;
-}
-
-.bar-fill.energy {
-  background: #e2574c;
 }
 
 /* Freistehendes Debug-Panel: fix an einer festen Bildschirmposition (nicht am Tier),

@@ -4,6 +4,36 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Radialmenü umgesetzt: Panel ersetzt durch einen Ring um Grumpy** (`renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`)
+- Aus den Mockup-Runden umgesetzt: der vertikale Stack (Stats/Aktionen/Outfit) weicht einem
+  Radialmenü, dessen Ring exakt um Grumpys Sprite-Mittelpunkt zentriert ist — nicht mehr
+  freischwebend daneben.
+- **Zentrierung**: `--sprite-center-y` (CSS Custom Property auf `#pet-panel`) wird von
+  `updateRadialAnchor()` gesetzt = `6 * SCALE`px über der Fußlinie — das ist die Sprite-Mitte
+  unabhängig von `TOP_PAD`, da GRID_HEIGHT/2 = 6 sich unabhängig vom Herzen-Puffer oben ergibt.
+  Wird bei jedem Wachstumsschritt in `setScale()` neu berechnet, damit der Ring beim
+  Baby→Kind→Erwachsen-Wachstum mitwandert.
+- **4 Buttons auf dem Ring** (Ø140px, Radius 69px): Füttern (NW), Spielen (NE), Streicheln (SO),
+  Outfit (SW) — `.radial-btn.dir-*`, per `transform: translate(calc(-50% ± Xpx), calc(-50% ± Ypx))`
+  positioniert (die eigentliche Box liegt bei `left:50%;top:50%` auf der Sprite-Mitte, der Offset
+  kommt komplett aus dem Transform).
+- **Stats als 3-Punkte-Anzeige** statt Balken: `.radial-dot` pro Stat, `updateStatBars()` setzt
+  jetzt Deckkraft (35–100 % je nach Wert) und `title`-Tooltip mit Prozentzahl statt Breite — der
+  genaue Wert bleibt so abrufbar, ohne dass die kompakte Punkte-Optik verloren geht (bewusste
+  Abweichung vom reinen Mockup, das nur dekorative Punkte ohne Werte zeigte).
+- **Level-Anzeige** als kurzer "Lvl X"-Chip neben den Punkten (`updateLevelDisplay()` gekürzt von
+  "Stats · Lvl X").
+- **Outfit-Picker** bleibt strukturell/funktional unverändert (Kategorien, Exklusiv-Auswahl,
+  Level-Sperren), nur neu positioniert als Flyout unterhalb des SW-Buttons statt in der
+  vertikalen Spalte.
+- **Klickdurchlässigkeit**: `#pet-panel` braucht jetzt eine echte Größe (220×240px statt 0×0),
+  sonst hätte `getBoundingClientRect()` in der Hit-Test-Kette nichts zum Messen gehabt. Der
+  Outfit-Picker kann trotzdem über diese Box hinausragen (variable Kategorien-Anzahl), deshalb
+  zusätzlich ein eigener `outfitPicker.getBoundingClientRect()`-Check, analog zum Debug-Panel.
+- Alte, jetzt verwaiste Regeln entfernt: `.panel-group`, `#action-buttons`, `#stat-bars`,
+  `.stat-row`, `.stat-icon`, `.bar-track`, `.bar-fill*`.
+
 **Outfit-Menü hinter Button + Kategorien mit Exklusiv-Auswahl** (`renderer/index.html`,
 `renderer/style.css`, `renderer/pet.js`)
 - Kostüm-Buttons sind nicht mehr sofort sichtbar, sondern hinter einem eigenen "Outfit"-Button
