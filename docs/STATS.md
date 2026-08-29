@@ -74,6 +74,11 @@ hinaus weiter — bei "Erwachsen" (20 careMinutes) hört das Zählen nicht auf.
 - Kostüm-Freischaltungen (`ACCESSORY_DEFS`): Hut/Brille ab Level 1 (immer frei), Schal 🧣 ab
   Level 3, Sonnenbrille 🕶️ ab Level 4, Krone 👑 ab Level 6. Gesperrte Kostüm-Buttons sind
   ausgegraut; ein Klick zeigt "Erst ab Level X!" statt den Zustand zu ändern.
+- Kostüme sind in Kategorien gruppiert — **Kopf** (Hut/Krone), **Brille** (Brille/Sonnenbrille),
+  **Hals** (Schal) — pro Kategorie ist immer nur 1 Item gleichzeitig ausgerüstet. Klick auf ein
+  Item zieht automatisch alles andere derselben Kategorie aus; erneuter Klick auf das aktive
+  Item zieht es aus, ohne etwas anderes anzuziehen. Der Outfit-Bereich im Panel ist außerdem
+  standardmäßig eingeklappt und öffnet sich erst über einen eigenen Button.
 
 ## Sonderzustände ohne direkten Stat-Bezug
 

@@ -38,14 +38,52 @@
       </div>
       <div class="panel-group">
         <div class="panel-label">Outfit</div>
-        <div id="accessory-buttons">
-          <div class="mini-btn accessory" id="acc-hat" title="Hut" data-accessory="hat">🎩</div>
-          <div class="mini-btn accessory" id="acc-glasses" title="Brille" data-accessory="glasses">👓</div>
-          <div class="mini-btn accessory" id="acc-scarf" title="Schal" data-accessory="scarf">🧣</div>
-          <div class="mini-btn accessory" id="acc-sunglasses" title="Sonnenbrille" data-accessory="sunglasses">🕶️</div>
-          <div class="mini-btn accessory" id="acc-crown" title="Krone" data-accessory="crown">👑</div>
+        <div class="mini-btn" id="btn-outfit" title="Outfit">🧥</div>
+        <div id="outfit-picker">
+          <div class="outfit-category">
+            <span class="outfit-cat-label">Kopf</span>
+            <div class="mini-btn accessory" id="acc-hat" title="Hut" data-accessory="hat">🎩</div>
+            <div class="mini-btn accessory" id="acc-crown" title="Krone" data-accessory="crown">👑</div>
+          </div>
+          <div class="outfit-category">
+            <span class="outfit-cat-label">Brille</span>
+            <div class="mini-btn accessory" id="acc-glasses" title="Brille" data-accessory="glasses">👓</div>
+            <div class="mini-btn accessory" id="acc-sunglasses" title="Sonnenbrille" data-accessory="sunglasses">🕶️</div>
+          </div>
+          <div class="outfit-category">
+            <span class="outfit-cat-label">Hals</span>
+            <div class="mini-btn accessory" id="acc-scarf" title="Schal" data-accessory="scarf">🧣</div>
+          </div>
         </div>
       </div>
+    </div>
+  </div>
+  <div id="debug-panel" class="hidden">
+    <div class="debug-title">Debug</div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="feed">Füttern</button>
+      <button class="debug-btn" data-debug="play">Spielen</button>
+      <button class="debug-btn" data-debug="pet">Streicheln</button>
+      <button class="debug-btn" data-debug="throw">Werfen</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="sick">Kritisch</button>
+      <button class="debug-btn" data-debug="full">Voll</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="toggle-night">Nacht/Tag</button>
+      <button class="debug-btn" data-debug="grow">Wachstum</button>
+      <button class="debug-btn" data-debug="level-up">Level +1</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="toggle-hat">Hut</button>
+      <button class="debug-btn" data-debug="toggle-glasses">Brille</button>
+      <button class="debug-btn" data-debug="toggle-scarf">Schal</button>
+      <button class="debug-btn" data-debug="toggle-sunglasses">Sonnenbr.</button>
+      <button class="debug-btn" data-debug="toggle-crown">Krone</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn debug-btn-reset" data-debug="reset">Reset</button>
     </div>
   </div>
   <script src="pet.js"></script>

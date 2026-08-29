@@ -4,6 +4,42 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Outfit-Menü hinter Button + Kategorien mit Exklusiv-Auswahl** (`renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`)
+- Kostüm-Buttons sind nicht mehr sofort sichtbar, sondern hinter einem eigenen "Outfit"-Button
+  (`#btn-outfit`) versteckt (`#outfit-picker`, standardmäßig `display:none`, `.open` schaltet
+  auf `flex`). Schließt sich wieder, wenn das ganze Panel geschlossen wird (`closePanel()`).
+- Kostüme sind jetzt in Kategorien gruppiert: **Kopf** (Hut/Krone), **Brille** (Brille/
+  Sonnenbrille), **Hals** (Schal) — je eine `.outfit-category`-Zeile mit kleinem Pixel-Label.
+- `ACCESSORY_DEFS` bekommt ein `category`-Feld pro Item. Der Klick-Handler zieht beim Anziehen
+  eines Items automatisch alles andere derselben Kategorie aus (`Object.keys(ACCESSORY_DEFS)
+  .forEach(...)`), sodass pro Kategorie nur 1 Teil gleichzeitig getragen wird; erneuter Klick auf
+  das aktive Item zieht es aus, ohne etwas Neues anzuziehen.
+- Keine Änderung an der Hit-Test-/Klickdurchlässigkeits-Logik nötig: `#outfit-picker` ist
+  weiterhin ein Kind von `#pet-panel`, dessen `getBoundingClientRect()` beim Öffnen automatisch
+  mitwächst.
+
+**Freistehendes Debug-Panel statt Tray-Submenü** (`main.js`, `renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`)
+- Das bisherige 13-Punkte-Tray-Submenü "Debug" ist raus. Stattdessen togglet eine einzelne
+  Tray-Checkbox "Debug-Panel" (`applyDebugPanel()`, `'debug-panel'`-IPC-Event) ein neues,
+  fest positioniertes `#debug-panel` (oben rechts, `position:fixed`, unabhängig von der
+  Tier-Position) mit allen Debug-Aktionen als echte, dauerhaft sichtbare Buttons.
+- Bewusst eigener, klar "technischer" Look (dunkles Panel, Systemschrift) statt des NES-Spiel-
+  Stils vom Rest der UI — soll sofort als Dev-Werkzeug erkennbar sein, nicht als Teil des
+  eigentlichen Interfaces wirken.
+- Da `#debug-panel` außerhalb von `#pet-wrapper` liegt und an einer festen Bildschirmposition
+  sitzt (nicht am Tier), musste die Klickdurchlässigkeits-Erkennung erweitert werden: die
+  `mousemove`-Hit-Test-Kette prüft jetzt zusätzlich `debugPanel.getBoundingClientRect()`, wenn
+  `debugPanelOpen` true ist — sonst hätte man die Buttons zwar gesehen, aber nicht klicken können
+  (das Fenster ignoriert Mausklicks standardmäßig überall außerhalb der bekannten Bereiche).
+- `ipcRenderer.on('debug', ...)` (ein Event pro Tray-Klick) ist raus, ersetzt durch
+  `runDebugAction()`, das direkt von den `.debug-btn`-Click-Handlern im Panel aufgerufen wird —
+  kein IPC-Roundtrip mehr pro Aktion nötig, da alles im selben Renderer läuft.
+- `debugToggleAccessory()` bypasst absichtlich sowohl die Level-Sperre als auch die neue
+  1-Item-pro-Kategorie-Regel, damit sich im Debug-Panel auch UI-technisch unmögliche
+  Kombinationen erzwingen lassen.
+
 **UI-Feintuning: Panel-Buttons im NES-Stil vereinheitlicht** (`renderer/style.css`)
 - `.mini-btn` (Aktionen + Kostüme) von weicher runder Pille mit Blur-Schatten (`border-radius:50%`,
   `box-shadow: 0 2px 6px rgba(...)`) auf dieselbe Sprache wie `#bubble` umgestellt: harter

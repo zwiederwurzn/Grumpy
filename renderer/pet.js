@@ -15,12 +15,13 @@ const LEVEL_STEP = 5; // careMinutes pro Level
 let currentLevel = 1;
 
 // Hut/Brille frei verfügbar; weitere Kostüm-Teile schalten sich per Level frei.
+// Pro Kategorie ist nur 1 Item gleichzeitig ausrüstbar (siehe Klick-Handler weiter unten).
 const ACCESSORY_DEFS = {
-  hat: { unlockLevel: 1 },
-  glasses: { unlockLevel: 1 },
-  scarf: { unlockLevel: 3 },
-  sunglasses: { unlockLevel: 4 },
-  crown: { unlockLevel: 6 },
+  hat: { unlockLevel: 1, category: 'head' },
+  crown: { unlockLevel: 6, category: 'head' },
+  glasses: { unlockLevel: 1, category: 'eyes' },
+  sunglasses: { unlockLevel: 4, category: 'eyes' },
+  scarf: { unlockLevel: 3, category: 'neck' },
 };
 
 let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
@@ -40,6 +41,9 @@ const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
 const accessoryButtons = Array.from(document.querySelectorAll('.accessory'));
+const btnOutfit = document.getElementById('btn-outfit');
+const outfitPicker = document.getElementById('outfit-picker');
+const debugPanel = document.getElementById('debug-panel');
 const ctx = canvas.getContext('2d');
 canvas.width = GRID_WIDTH * SCALE;
 canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
@@ -377,10 +381,18 @@ function pointInRect(x, y, rect) {
 }
 
 let panelOpen = false;
+let outfitOpen = false;
 function closePanel() {
   panelOpen = false;
   panel.classList.remove('open');
+  outfitOpen = false;
+  outfitPicker.classList.remove('open');
 }
+
+btnOutfit.addEventListener('click', () => {
+  outfitOpen = !outfitOpen;
+  outfitPicker.classList.toggle('open', outfitOpen);
+});
 
 canvas.addEventListener('contextmenu', (e) => {
   e.preventDefault();
@@ -401,30 +413,40 @@ btnPet.addEventListener('click', () => {
   closePanel();
 });
 
-// Accessoires bleiben an/aus, bis man sie wieder anklickt — Panel bleibt dabei offen,
-// damit man mehrere Teile nacheinander an-/ausziehen kann, ohne neu zu öffnen.
+// Nur 1 Item pro Kategorie (Kopf/Brille/Hals) gleichzeitig ausrüstbar — Klick auf ein
+// Item zieht alle anderen derselben Kategorie automatisch aus. Outfit-Picker und Panel
+// bleiben dabei offen, damit man mehrere Kategorien nacheinander durchgehen kann.
 accessoryButtons.forEach((btn) => {
   const key = btn.dataset.accessory;
   btn.addEventListener('click', () => {
-    const unlockLevel = ACCESSORY_DEFS[key]?.unlockLevel || 1;
-    if (currentLevel < unlockLevel) {
-      showBubble(`Erst ab Level ${unlockLevel}!`, 1500);
+    const def = ACCESSORY_DEFS[key];
+    if (currentLevel < def.unlockLevel) {
+      showBubble(`Erst ab Level ${def.unlockLevel}!`, 1500);
       return;
     }
-    stats.accessories[key] = !stats.accessories[key];
-    btn.classList.toggle('active', stats.accessories[key]);
+    const wasOn = !!stats.accessories[key];
+    Object.keys(ACCESSORY_DEFS).forEach((k) => {
+      if (ACCESSORY_DEFS[k].category === def.category) stats.accessories[k] = false;
+    });
+    stats.accessories[key] = !wasOn;
+    syncAccessoryButtons();
     saveStats();
   });
 });
 
-// Klickdurchlässigkeit: nur über dem Sprite (oder dem geöffneten Panel) reagiert das Fenster auf Maus-Events
+// Klickdurchlässigkeit: nur über dem Sprite (oder einem geöffneten Panel — Rechtsklick-
+// Panel oder das freistehende Debug-Panel) reagiert das Fenster auf Maus-Events.
 let mouseIgnored = true;
+let debugPanelOpen = false;
 document.addEventListener('mousemove', (e) => {
   if (dragging) return;
   const rect = canvas.getBoundingClientRect();
   let over = pointInRect(e.clientX, e.clientY, rect);
   if (!over && panelOpen) {
     over = pointInRect(e.clientX, e.clientY, panel.getBoundingClientRect());
+  }
+  if (!over && debugPanelOpen) {
+    over = pointInRect(e.clientX, e.clientY, debugPanel.getBoundingClientRect());
   }
   if (over && mouseIgnored) {
     mouseIgnored = false;
@@ -603,7 +625,8 @@ ipcRenderer.invoke('get-screen-bounds').then((b) => {
 });
 ipcRenderer.on('screen-bounds', (_event, b) => applyScreenBounds(b.width, b.height));
 
-// Debug-Menü (Tray): löst Funktionen direkt aus, ohne auf Timer/Zufall/Uhrzeit zu warten.
+// Debug-Panel (frei positioniert, über Tray-Checkbox ein-/ausgeblendet): löst
+// Funktionen direkt aus, ohne auf Timer/Zufall/Uhrzeit zu warten.
 function debugSetStats(hunger, mood, energy) {
   stats.hunger = clamp(hunger);
   stats.mood = clamp(mood);
@@ -646,6 +669,9 @@ function debugLevelUp() {
   saveStats();
 }
 
+// Bypasst absichtlich sowohl die Level-Sperre als auch die 1-Item-pro-Kategorie-Regel
+// der normalen Outfit-Klicks — zu Testzwecken soll sich im Debug-Panel alles einzeln
+// erzwingen lassen, auch Kombinationen, die über die normale UI nicht möglich sind.
 function debugToggleAccessory(key) {
   stats.accessories[key] = !stats.accessories[key];
   syncAccessoryButtons();
@@ -668,7 +694,7 @@ function debugReset() {
   showBubble('Debug-Reset!', 1500);
 }
 
-ipcRenderer.on('debug', (_event, action) => {
+function runDebugAction(action) {
   if (action === 'feed') feed();
   else if (action === 'play') play();
   else if (action === 'pet') petAction();
@@ -684,4 +710,16 @@ ipcRenderer.on('debug', (_event, action) => {
   else if (action === 'toggle-sunglasses') debugToggleAccessory('sunglasses');
   else if (action === 'toggle-crown') debugToggleAccessory('crown');
   else if (action === 'reset') debugReset();
+}
+
+document.querySelectorAll('.debug-btn').forEach((btn) => {
+  btn.addEventListener('click', () => runDebugAction(btn.dataset.debug));
+});
+
+// Der Tray öffnet/schließt nur noch das Panel (siehe main.js) — die eigentlichen
+// Aktionen laufen über die Buttons im frei positionierten #debug-panel, nicht mehr
+// über ein natives Tray-Submenü mit 13 Einzelklicks.
+ipcRenderer.on('debug-panel', (_event, open) => {
+  debugPanelOpen = open;
+  debugPanel.classList.toggle('hidden', !open);
 });

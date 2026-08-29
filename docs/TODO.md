@@ -57,9 +57,7 @@ _(nichts in Arbeit)_
 - [x] Level-Progress-System: nutzt careMinutes weiter über die Wachstumsstufen hinaus,
       alle 5 careMinutes ein Level, Anzeige "Stats · Lvl X" im Panel (`renderer/pet.js`,
       `renderer/index.html`)
-- [x] Debug-Menü über Tray: direkte Trigger für alle Kernfunktionen (Füttern/Spielen/Streicheln/
-      Werfen, Stats kritisch/voll, Nacht/Tag erzwingen, Wachstum/Level, Kostüme, Reset)
-      (`main.js`, `renderer/pet.js`)
+- [x] ~~Debug-Menü über Tray-Submenü~~ — ersetzt durch freistehendes Debug-Panel, siehe unten
 - [x] Hut/Brille-Ausrichtung gefixt (waren 1px zu breit für den tatsächlichen Sprite-Body) +
       Schal 🧣 als erstes level-gesperrtes Kostüm (ab Level 3), Freischalt-UI für gesperrte
       Buttons (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
@@ -68,3 +66,9 @@ _(nichts in Arbeit)_
 - [x] Panel-Buttons im NES-Stil vereinheitlicht (harter Rand + harter Schatten statt runder
       Pille mit Blur-Schatten), passend zur Sprechblase; Hover-/Klick-"Lift"-Feedback ergänzt
       (`renderer/style.css`)
+- [x] Outfit-Menü hinter eigenem Button versteckt, Kostüme in Kategorien (Kopf/Brille/Hals)
+      gruppiert, pro Kategorie nur 1 Item gleichzeitig ausrüstbar (`renderer/index.html`,
+      `renderer/style.css`, `renderer/pet.js`)
+- [x] Debug-Panel: freistehend an fester Bildschirmposition statt Tray-Submenü, über
+      Tray-Checkbox "Debug-Panel" ein-/ausgeblendet (`main.js`, `renderer/index.html`,
+      `renderer/style.css`, `renderer/pet.js`)

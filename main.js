@@ -201,8 +201,10 @@ function toggleVisibility() {
   win.isVisible() ? win.hide() : win.show();
 }
 
-function sendDebug(action) {
-  win.webContents.send('debug', action);
+let debugPanelOpen = false;
+function applyDebugPanel(open) {
+  debugPanelOpen = open;
+  win.webContents.send('debug-panel', open);
 }
 
 // Der Tray ist nur noch für Einstellungen zuständig — Füttern/Spielen/Streicheln
@@ -245,28 +247,10 @@ function createTray() {
       ],
     },
     {
-      label: 'Debug',
-      submenu: [
-        { label: 'Füttern', click: () => sendDebug('feed') },
-        { label: 'Spielen', click: () => sendDebug('play') },
-        { label: 'Streicheln', click: () => sendDebug('pet') },
-        { label: 'Werfen simulieren', click: () => sendDebug('throw') },
-        { type: 'separator' },
-        { label: 'Stats: kritisch (krank)', click: () => sendDebug('sick') },
-        { label: 'Stats: voll (100%)', click: () => sendDebug('full') },
-        { type: 'separator' },
-        { label: 'Nacht/Tag erzwingen', click: () => sendDebug('toggle-night') },
-        { label: 'Wachstum: nächste Stufe', click: () => sendDebug('grow') },
-        { label: 'Level +1', click: () => sendDebug('level-up') },
-        { type: 'separator' },
-        { label: 'Hut umschalten', click: () => sendDebug('toggle-hat') },
-        { label: 'Brille umschalten', click: () => sendDebug('toggle-glasses') },
-        { label: 'Schal umschalten', click: () => sendDebug('toggle-scarf') },
-        { label: 'Sonnenbrille umschalten', click: () => sendDebug('toggle-sunglasses') },
-        { label: 'Krone umschalten', click: () => sendDebug('toggle-crown') },
-        { type: 'separator' },
-        { label: 'Alles zurücksetzen', click: () => sendDebug('reset') },
-      ],
+      label: 'Debug-Panel',
+      type: 'checkbox',
+      checked: debugPanelOpen,
+      click: (menuItem) => applyDebugPanel(menuItem.checked),
     },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },
