@@ -4,6 +4,19 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Tray aufgeräumt + Grumpy motzt grundlos**
+
+- **Tray nur noch für Einstellungen** (`main.js`): Füttern/Spielen/Streicheln-Einträge entfernt —
+  das läuft jetzt ausschließlich über das Rechtsklick-Panel am Tier. Tray-Klick togglet jetzt
+  Sichtbarkeit (`toggleVisibility()`) statt eine Aktion auszulösen, gleiche Funktion wie der
+  "Verstecken/Anzeigen"-Menüpunkt. Übrig im Menü: Verstecken/Anzeigen, Autostart, Beenden.
+- Toter Code entfernt (`renderer/pet.js`): `ipcRenderer.on('action', ...)` hatte nach der
+  Tray-Aufräumung keinen Sender mehr.
+- **Grundlose Sprüche** (`renderer/pet.js`): Neue `GRUMPY_PHRASES` (Name ist Programm) — mit 25%
+  Wahrscheinlichkeit (`GRUMPY_CHANCE`) droppt Grumpy beim zufälligen Idle-Spruch einen Seitenhieb
+  statt der normalen `IDLE_PHRASES`, unabhängig vom Stat-Zustand (nur wenn er nicht gerade hungrig
+  oder traurig ist — die Prioritäten bleiben wie vorher).
+
 **Sprechblase im NES-Pixel-Stil, rechts vom Tier** (`renderer/index.html`, `renderer/style.css`)
 - Nach zwei Mockup-Runden (3 Grundstile, dann 3 Rundungs-Abstufungen von Variante A) Entscheidung:
   Original-Variante A bleibt unverändert — weiße Box, 3px schwarzer Rand, harter 4px-Versatz-Schatten,

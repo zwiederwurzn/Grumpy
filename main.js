@@ -109,20 +109,19 @@ function setTrayWarn(warn) {
   tray.setToolTip(trayWarn ? 'Grumpy — braucht Aufmerksamkeit!' : 'Grumpy');
 }
 
+function toggleVisibility() {
+  win.isVisible() ? win.hide() : win.show();
+}
+
+// Der Tray ist nur noch für Einstellungen zuständig — Füttern/Spielen/Streicheln
+// laufen über das Rechtsklick-Panel direkt am Tier.
 function createTray() {
   const icon = nativeImage.createFromBuffer(buildTrayIconBuffer());
   tray = new Tray(icon);
   tray.setToolTip('Grumpy');
 
   const menu = Menu.buildFromTemplate([
-    { label: 'Füttern', click: () => win.webContents.send('action', 'feed') },
-    { label: 'Spielen', click: () => win.webContents.send('action', 'play') },
-    { label: 'Streicheln', click: () => win.webContents.send('action', 'pet') },
-    { type: 'separator' },
-    {
-      label: 'Verstecken/Anzeigen',
-      click: () => (win.isVisible() ? win.hide() : win.show()),
-    },
+    { label: 'Verstecken/Anzeigen', click: toggleVisibility },
     {
       label: 'Autostart mit Windows',
       type: 'checkbox',
@@ -135,7 +134,7 @@ function createTray() {
     { label: 'Beenden', click: () => app.quit() },
   ]);
   tray.setContextMenu(menu);
-  tray.on('click', () => win.webContents.send('action', 'pet'));
+  tray.on('click', toggleVisibility);
 }
 
 app.whenReady().then(() => {

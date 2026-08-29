@@ -26,6 +26,18 @@ const clamp = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v));
 const HUNGRY_PHRASES = ['Ich hab Hunger...', 'Gibt es was zu essen?', 'Mein Magen knurrt.'];
 const SAD_PHRASES = ['Mir ist langweilig.', 'Spiel mit mir?', 'Streichel mich mal.'];
 const IDLE_PHRASES = ['La la la~', '*gähn*', 'Schöner Tag heute!', 'Hmm?', '...', 'Zzz'];
+// Name ist Programm: grundlos, unabhängig vom Stat-Zustand.
+const GRUMPY_PHRASES = [
+  'Was guckst du so?',
+  'Geh mal duschen.',
+  'Dein Code hat bestimmt auch Bugs.',
+  'Ich hab dich nicht vermisst.',
+  'Warum bin ich hier?',
+  'Nicht mal ein Keks für mich?',
+  'Dein WLAN ist auch lahm, oder?',
+  'Pff.',
+];
+const GRUMPY_CHANCE = 0.25;
 
 const stats = { hunger: 80, mood: 80, energy: 80 };
 
@@ -126,6 +138,7 @@ async function loadPersistedStats() {
 function pickPhrase() {
   if (stats.hunger < 25) return HUNGRY_PHRASES[Math.floor(Math.random() * HUNGRY_PHRASES.length)];
   if (stats.mood < 25) return SAD_PHRASES[Math.floor(Math.random() * SAD_PHRASES.length)];
+  if (Math.random() < GRUMPY_CHANCE) return GRUMPY_PHRASES[Math.floor(Math.random() * GRUMPY_PHRASES.length)];
   return IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)];
 }
 
@@ -205,13 +218,6 @@ function petAction() {
   reportStatStatus();
   saveStats();
 }
-
-ipcRenderer.on('action', (_event, type) => {
-  if (dragging) return;
-  if (type === 'feed') feed();
-  else if (type === 'play') play();
-  else if (type === 'pet') petAction();
-});
 
 // Statuswerte verfallen mit der Zeit
 setInterval(() => {

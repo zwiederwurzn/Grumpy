@@ -5,9 +5,7 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 ## Offen
 - [ ] Wachstum/Alter: Sprite verändert sich nach längerer guter Pflege (Baby → erwachsen)
 - [ ] Mini-Spiel statt Instant-Reward bei "Spielen" (Klick-/Reaktionsspiel)
-- [ ] Entfernen von Füttern Spielen Streicheln im Tray; Tray soll nur noch für Einstellungen genutzt werden
 - [ ] Multi-Monitor-Unterstützung (aktuell nur `screen.getPrimaryDisplay()`)
-- [ ] Grumpy soll grundlos beleidigen und schwache Sprüche droppen (Name = Programm)
 - [ ] 
 - [ ] 
 - [ ] 
@@ -33,3 +31,6 @@ _(nichts in Arbeit)_
       keine Audio-Dateien nötig (`renderer/sound.js`, `renderer/pet.js`)
 - [x] Sprechblase im Pixel-Stil (NES-Dialogbox), rechts neben dem Tier statt zentriert darüber
       (`renderer/index.html`, `renderer/style.css`)
+- [x] Tray nur noch für Einstellungen (Verstecken/Anzeigen, Autostart, Beenden) — Aktionen laufen
+      über das Rechtsklick-Panel (`main.js`, `renderer/pet.js`)
+- [x] Grumpy droppt grundlos Sprüche (`GRUMPY_PHRASES`, 25% Chance beim Idle-Spruch) (`renderer/pet.js`)
