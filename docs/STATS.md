@@ -1,0 +1,79 @@
+# Stats & Mechanik
+
+Erklärt, was Hunger/Laune/Energie bedeuten, wie sie sich verändern und was sie auslösen.
+Werte sind Prozent, 0–100, aus `renderer/pet.js`.
+
+## Die drei Stats
+
+| Stat | Symbol | Start | Bedeutet |
+|---|---|---|---|
+| Hunger | 🍖 | 80 | wie satt Grumpy ist |
+| Laune | ❤️ | 80 | wie gut gelaunt Grumpy ist |
+| Energie | ⚡ | 80 | wie ausgeruht Grumpy ist |
+
+## Verfall (alle 6 Sekunden, `setInterval` in `pet.js`)
+
+- **Hunger**: −1
+- **Laune**: −2, wenn Hunger < 20, sonst −1 (Hunger drückt also zusätzlich auf die Laune)
+- **Energie**: +1 im Ruhezustand (regeneriert von selbst), −1 während Grumpy herumläuft (`mode === 'walk'`)
+
+Das Tempo ist bewusst schnell gewählt (Minuten statt Stunden/Tage) — passt zum restlichen App-Rhythmus
+(z. B. Wachstum, siehe unten) und macht Pflege in einer normalen Nutzungssitzung spürbar, nicht nur
+über Tage hinweg.
+
+## Aktionen und ihre Wirkung
+
+| Aktion | Hunger | Laune | Energie | Sonstiges |
+|---|---|---|---|---|
+| Füttern (🍖) | +30 | – | – | `mode = 'eat'` für 1,8s |
+| Streicheln (❤️) | – | +15 | – | Herzen, `mode` unverändert |
+| Spielen (🎮) — Treffer | – | +25 | −10 | Herzen, `mode = 'held'` für 1,2s |
+| Spielen (🎮) — Verpasst/Timeout | – | +8 | −15 | |
+| Kurzer Klick auf Grumpy | – | +5 | – | zeigt einen Spruch (`pickPhrase()`) |
+| Werfen (kräftig, `speed > 300`) | – | – | – | nur Sound/Sprechblase, keine Stat-Wirkung |
+
+Alle Werte sind auf 0–100 geclamped (`clamp()`), können also nicht über-/unterlaufen.
+
+## Kranker Zustand
+
+`isSick()`: **Hunger < 15 ODER Laune < 15**. Energie spielt dabei keine Rolle.
+
+Auswirkungen, solange krank:
+- Sprite zeigt `FRAMES.sick` (traurige Augen, keine Wangenröte) statt Idle/Walk — überschreibt
+  beide, siehe `framesForMode()`.
+- Schweißtropfen-Icon (💧) über dem Kopf.
+- Tray-Icon zeigt ein rotes Warn-Badge, Tooltip wechselt zu "Grumpy — braucht Aufmerksamkeit!"
+  (`reportStatStatus()` → `stat-status`-IPC → `setTrayWarn()` in `main.js`).
+- Sprüche wechseln: Hunger < 25 → `HUNGRY_PHRASES`, sonst Laune < 25 → `SAD_PHRASES` (Priorität in
+  dieser Reihenfolge, siehe `pickPhrase()`). Die Schwelle für die Sprüche (< 25) liegt bewusst etwas
+  über der für den kranken Sprite (< 15) — Grumpy jammert also schon etwas früher, bevor er sichtbar
+  "krank" aussieht.
+
+## Wachstum
+
+Eigener Zähler `stats.careMinutes`, unabhängig von den drei Haupt-Stats, aber von ihnen abhängig:
+
+- Zählt nur hoch, wenn der Durchschnitt aus Hunger/Laune/Energie ≥ 50 ist ("gute Pflege") — dann
+  +0,1 pro 6s-Tick (= 1 careMinute pro Minute guter Pflege Echtzeit).
+- Stufen (`GROWTH_STAGES`): **Baby** (0 careMinutes, Sprite-Skalierung ×4) → **Kind** (ab 8, ×5) →
+  **Erwachsen** (ab 20, ×6, bisherige Standardgröße).
+- Kein neues Pixel-Art pro Stufe — "wachsen" ist reine Canvas-Skalierung.
+- Bei Stufenwechsel: Sprechblase + Sound. Beim Laden eines gespeicherten Standes wird die Stufe
+  ohne erneute Meldung übernommen.
+
+## Sonderzustände ohne direkten Stat-Bezug
+
+- **Schlaf**: 23–7 Uhr lokale Zeit schläft Grumpy automatisch (`isNightTime()`), unabhängig von den
+  Stats. Stats verfallen in dieser Zeit trotzdem normal weiter (der Verfall-Timer läuft immer).
+- **Grundlose Sprüche**: 25 % Chance (`GRUMPY_CHANCE`) beim normalen Idle-Spruch auf einen Seitenhieb
+  aus `GRUMPY_PHRASES` statt der neutralen `IDLE_PHRASES` — nur wenn Grumpy weder hungrig (< 25)
+  noch traurig (< 25) ist, also nicht mit den Not-Sprüchen konkurriert.
+
+## Persistenz
+
+Alle Stats inkl. `careMinutes` und ein Zeitstempel (`lastSaved`) landen in
+`userData/grumpy-stats.json` (`main.js`, `ipcMain.handle('load-stats', ...)` /
+`ipcMain.on('save-stats', ...)`). Beim nächsten Start wird der Verfall für die Offline-Zeit
+nachgeholt (linear über die vergangenen 6s-Ticks approximiert, siehe `loadPersistedStats()`) —
+`careMinutes` bleibt dabei unverändert, da während des Verfall-Nachholens keine "gute Pflege"
+stattgefunden hat.

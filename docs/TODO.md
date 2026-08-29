@@ -3,8 +3,11 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] 
-- [ ] 
+- [ ] UI überarbeiten (Umfang noch unklar — Rückfrage läuft)
+- [ ] Minispiel überarbeiten/ersetzen (aktuelles Ball-Reaktionsspiel kommt nicht gut an —
+      was genau stört, noch zu klären)
+- [ ] Grumpy modifizierbar machen (Hut, Brille, etc.) — Umfang/Bedienung noch zu klären
+- [ ] Level-Progress-System
 - [ ] 
 
 ## In Arbeit
@@ -41,3 +44,9 @@ _(nichts in Arbeit)_
       (Aus/Leise/Mittel/Laut) (`main.js`, `renderer/sound.js`)
 - [x] Wheee-Sound umschaltbar zwischen MP3-Aufnahme und dem alten synthetisierten Sweep, über
       Tray-Submenü (`main.js`, `renderer/sound.js`)
+- [x] Tray-Icon-Verzerrung behoben: Icon wird jetzt bei 32x32 statt 16x16 erzeugt (`pngIcon.js`,
+      `main.js`)
+- [x] Stat-Balken mit Icon-Labels versehen (🍖/❤️/⚡) (`renderer/index.html`, `renderer/style.css`)
+- [x] Klick auf Grumpy zeigt jetzt einen zufälligen Spruch statt immer denselben Text
+      (`renderer/pet.js`)
+- [x] Stats-Mechanik dokumentiert (`docs/STATS.md`)

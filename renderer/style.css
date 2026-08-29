@@ -130,10 +130,25 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 3px;
-  width: 60px;
+  width: 74px;
+}
+
+.stat-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stat-icon {
+  flex-shrink: 0;
+  width: 12px;
+  font-size: 9px;
+  text-align: center;
+  line-height: 1;
 }
 
 .bar-track {
+  flex: 1;
   height: 4px;
   border-radius: 2px;
   background: rgba(0, 0, 0, 0.25);

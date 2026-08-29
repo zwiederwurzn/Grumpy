@@ -4,6 +4,23 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Feintuning-Runde 1: Tray-Icon, Bar-Labels, Klick-Sprüche, Stats-Doku**
+- **Tray-Icon-Fix** (`pngIcon.js`, `main.js`): neues `scalePixels(pixels, factor)` verdoppelt jedes
+  Pixel zu einem 2x2-Block (Nearest-Neighbour); Tray-Icon wird jetzt bei 32x32 statt 16x16 erzeugt,
+  damit Windows es bei UI-Skalierung > 100 % nicht selbst verschwommen/verzerrt hochrechnen muss.
+- **Stat-Balken beschriftet** (`renderer/index.html`, `renderer/style.css`): jede Zeile im Panel hat
+  jetzt ein Icon davor (🍖 Hunger, ❤️ Laune, ⚡ Energie) plus `title`-Tooltip, statt drei
+  ununterscheidbarer Balken.
+- **Klick auf Grumpy droppt einen Spruch** (`renderer/pet.js`): der kurze Klick-Bump zeigt jetzt
+  `pickPhrase()` (inkl. Hungry/Sad/Grumpy-Logik) statt immer denselben festen Text "Hey! 👋".
+- **Stats-Dokumentation** (`docs/STATS.md`, neu): Verfallsraten, Aktionswirkung auf Hunger/Laune/
+  Energie, Trigger für den kranken Zustand, Wachstumsmechanik, Persistenz — aus dem aktuellen Code
+  abgeleitet und verlinkt aus `CLAUDE.md`. Nebenbei den veralteten Hinweis in `CLAUDE.md` korrigiert,
+  der noch "Steuerung über das Tray-Menü" behauptete (das ist seit der Tray-Aufräumung falsch).
+- Noch offen aus der Feintuning-Liste: UI-Überarbeitung (Richtung unklar), Minispiel-Kritik (was
+  genau stört?), Kostümierbarkeit (Hut/Brille/etc.) und "Level progress" — dazu erst Rückfragen an
+  den Nutzer, bevor gebaut wird, da hier zu viel Interpretationsspielraum bestünde.
+
 **Wheee-Sound umschaltbar: MP3 vs. Synthese** (`main.js`, `renderer/sound.js`)
 - Neues Tray-Submenü "Wheee-Sound" mit 2 Radio-Optionen: "Aufnahme (MP3)" (Default) / "Synthese
   (Sweep)". Persistiert (`wheeSource` in `grumpy-settings.json`), live über `'wheee-source'`-Event,

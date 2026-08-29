@@ -77,4 +77,19 @@ function encodePng(pixels) {
   ]);
 }
 
-module.exports = { encodePng };
+// Verdoppelt jedes Pixel zu einem factor x factor-Block (Nearest-Neighbour), damit
+// Pixel-Art-Icons auf einem hochskalierenden Tray (Windows-Skalierung 125 %/150 %/...)
+// nicht verschwommen/verzerrt wirken, statt nur eine winzige 16x16-Quelle zu liefern.
+function scalePixels(pixels, factor) {
+  const scaled = [];
+  for (const row of pixels) {
+    const scaledRow = [];
+    for (const px of row) {
+      for (let i = 0; i < factor; i++) scaledRow.push(px);
+    }
+    for (let i = 0; i < factor; i++) scaled.push(scaledRow);
+  }
+  return scaled;
+}
+
+module.exports = { encodePng, scalePixels };

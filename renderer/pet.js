@@ -444,7 +444,7 @@ document.addEventListener('mouseup', (e) => {
     // Das war eher ein Klick als ein Ziehen
     stats.mood = clamp(stats.mood + 5);
     showHearts(1200);
-    showBubble('Hey! 👋', 1500);
+    showBubble(pickPhrase(), 1500);
     mode = 'fly';
     vx = 0;
     vy = 0;

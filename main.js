@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { encodePng } = require('./pngIcon');
+const { encodePng, scalePixels } = require('./pngIcon');
 
 let win;
 let tray;
@@ -109,7 +109,9 @@ function buildTrayIconBuffer(warn = false) {
     rows[12][10] = R; rows[12][11] = R; rows[12][12] = R;
     rows[13][10] = R; rows[13][11] = R; rows[13][12] = R;
   }
-  return encodePng(rows);
+  // 16x16 auf 32x32 hochskaliert, damit Windows das Icon bei UI-Skalierung >100%
+  // nicht selbst (verschwommen/verzerrt wirkend) hochrechnen muss.
+  return encodePng(scalePixels(rows, 2));
 }
 
 let multiMonitor = false;
