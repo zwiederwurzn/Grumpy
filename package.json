@@ -1,0 +1,15 @@
+{
+  "name": "tama",
+  "version": "1.0.0",
+  "description": "Ein kleines Desktop-Tamagotchi, das am unteren Bildschirmrand herumläuft und interagiert.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  }
+}
