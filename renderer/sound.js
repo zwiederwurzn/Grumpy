@@ -43,12 +43,40 @@ function playBounce() {
   beep(300, 0.07, 'triangle', 0, 0.04);
 }
 
-// Echte Aufnahme fürs Werfen statt synthetisiertem Sweep.
+// Echte Aufnahme fürs Werfen statt synthetisiertem Sweep. Die Datei selbst endet
+// abrupt, daher läuft sie über einen GainNode, der sie am Ende sanft ausblendet.
+const WHEE_VOLUME = 0.6;
+const WHEE_FADE = 0.35; // Sekunden Fade-out am Ende
 const wheeeAudio = new Audio('sounds/wheee.mp3');
-wheeeAudio.volume = 0.6;
+wheeeAudio.preload = 'auto';
+
+let wheeeDuration = null;
+wheeeAudio.addEventListener('loadedmetadata', () => {
+  wheeeDuration = wheeeAudio.duration;
+});
+
+let wheeeGain = null;
+function connectWheee() {
+  if (wheeeGain) return wheeeGain;
+  const ctx = getCtx();
+  const source = ctx.createMediaElementSource(wheeeAudio);
+  wheeeGain = ctx.createGain();
+  source.connect(wheeeGain).connect(ctx.destination);
+  return wheeeGain;
+}
 
 function playWhee() {
   try {
+    const ctx = getCtx();
+    const gain = connectWheee();
+    const duration = wheeeDuration || 1.2; // Fallback, falls Metadaten noch nicht geladen sind
+
+    gain.gain.cancelScheduledValues(ctx.currentTime);
+    gain.gain.setValueAtTime(WHEE_VOLUME, ctx.currentTime);
+    const fadeStart = Math.max(0, duration - WHEE_FADE);
+    gain.gain.setValueAtTime(WHEE_VOLUME, ctx.currentTime + fadeStart);
+    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + duration);
+
     wheeeAudio.currentTime = 0;
     wheeeAudio.play().catch(() => {});
   } catch {

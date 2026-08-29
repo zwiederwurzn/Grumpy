@@ -9,6 +9,11 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 - `new Audio('sounds/wheee.mp3')`, per `currentTime = 0` vor jedem `.play()` retriggerbar für
   schnell aufeinanderfolgende Würfe; `.play()`-Fehler (fehlende Datei, Autoplay-Policy) werden
   stillschweigend geschluckt, damit ein Wurf deswegen nie crasht.
+- **Fade-out ergänzt**: die MP3 endete abrupt, daher läuft sie jetzt über einen
+  `MediaElementAudioSourceNode` → `GainNode` (statt direkt über `.volume`), der die letzten
+  `WHEE_FADE = 0.35s` linear auf 0 ausblendet (`connectWheee()`, einmalig verbunden, da ein
+  `<audio>`-Element nur einmal an einen Web-Audio-Graphen gehängt werden kann). Dauer kommt aus
+  `loadedmetadata`, mit 1,2s-Fallback, falls die Metadaten beim ersten Wurf noch nicht geladen sind.
 
 **Multi-Monitor-Unterstützung, aktivierbar über Tray** (`main.js`, `renderer/pet.js`)
 - Neue Checkbox "Mehrere Bildschirme" im Tray-Menü (aus, per Default, wie bisher), persistiert in
