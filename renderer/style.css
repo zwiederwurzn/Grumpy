@@ -98,9 +98,14 @@ html, body {
   pointer-events: auto;
 }
 
-#action-buttons {
+#action-buttons,
+#minigame-row {
   display: flex;
   gap: 6px;
+}
+
+.mg-hidden {
+  display: none;
 }
 
 .mini-btn {

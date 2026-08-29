@@ -4,6 +4,17 @@ Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
 ## 2026-08-29
 
+**Mini-Spiel statt Instant-Reward bei "Spielen"** (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- Neue `#minigame-row` (3 Slots, gleiche Optik/Größe wie `#action-buttons`) ersetzt temporär die
+  Aktions-Buttons im Panel, wenn "Spielen" geklickt wird: der Ball 🎾 erscheint zufällig in einem
+  der drei Slots, 1,2s Zeit zum Klicken.
+- Treffer: volle Belohnung (Mood +25, Energy −10) + Jubel-Sound + "Volltreffer!"-Blase. Verfehlt/
+  Timeout: kleinere Belohnung (Mood +8, Energy −15) + "Verpasst..."-Blase.
+- Bewusst innerhalb von `#pet-panel` gebaut statt an einer neuen Bildschirmposition: das Panel ist
+  bei geöffnetem Rechtsklick-Menü bereits Teil der Klickdurchlässigkeits-Hit-Test-Fläche
+  (`mousemove`-Handler), ein neuer Spielbereich hätte diese Fläche sonst extra erweitern müssen.
+- Alte `play()`-Funktion entfernt, Logik lebt jetzt in `startPlayMinigame()`/`endMinigame(hit)`.
+
 **Wachstum/Alter** (`renderer/pet.js`)
 - Neuer `stats.careMinutes`: zählt nur Minuten, in denen der Stat-Durchschnitt
   (Hunger+Laune+Energie)/3 ≥ 50 war ("gute Pflege"), +0,1/6s-Tick. Wird mitpersistiert.

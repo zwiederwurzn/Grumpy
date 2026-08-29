@@ -23,6 +23,9 @@ const barEnergy = document.getElementById('bar-energy');
 const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
+const actionButtons = document.getElementById('action-buttons');
+const minigameRow = document.getElementById('minigame-row');
+const minigameSlots = Array.from(minigameRow.querySelectorAll('.slot'));
 const ctx = canvas.getContext('2d');
 canvas.width = GRID_WIDTH * SCALE;
 canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
@@ -238,16 +241,63 @@ function feed() {
   saveStats();
 }
 
-function play() {
-  stats.mood = clamp(stats.mood + 25);
-  stats.energy = clamp(stats.energy - 15);
-  showHearts(1500);
-  temporaryMode('held', 1200);
-  showBubble('Juhuu! 🎉');
-  sound.playPlay();
+// "Spielen" ist ein kurzes Reaktionsspiel statt einer sofortigen Belohnung: der Ball
+// erscheint an einer von 3 Positionen im (bereits klickbaren) Panel, muss rechtzeitig
+// getroffen werden. Läuft bewusst innerhalb von #pet-panel, damit keine neue Fläche
+// von der Klickdurchlässigkeits-Erkennung freigegeben werden muss.
+let minigameTimer = null;
+
+function startPlayMinigame() {
+  clearTimeout(minigameTimer);
+  actionButtons.classList.add('mg-hidden');
+  minigameRow.classList.remove('mg-hidden');
+
+  const target = Math.floor(Math.random() * minigameSlots.length);
+  let resolved = false;
+
+  minigameSlots.forEach((slot, i) => {
+    slot.textContent = i === target ? '🎾' : '';
+    slot.onclick = () => {
+      if (resolved) return;
+      resolved = true;
+      clearTimeout(minigameTimer);
+      endMinigame(i === target);
+    };
+  });
+
+  showBubble('Schnell, fang ihn!', 1200);
+  minigameTimer = setTimeout(() => {
+    if (resolved) return;
+    resolved = true;
+    endMinigame(false);
+  }, 1200);
+}
+
+function endMinigame(hit) {
+  minigameSlots.forEach((slot) => {
+    slot.onclick = null;
+    slot.textContent = '';
+  });
+  minigameRow.classList.add('mg-hidden');
+  actionButtons.classList.remove('mg-hidden');
+
+  if (hit) {
+    stats.mood = clamp(stats.mood + 25);
+    stats.energy = clamp(stats.energy - 10);
+    showHearts(1500);
+    temporaryMode('held', 1200);
+    showBubble('Volltreffer! 🎉', 1500);
+    sound.playPlay();
+  } else {
+    stats.mood = clamp(stats.mood + 8);
+    stats.energy = clamp(stats.energy - 15);
+    showBubble('Verpasst... 😅', 1500);
+    sound.playPet();
+  }
   updateStatBars();
   reportStatStatus();
   saveStats();
+  closePanel();
 }
 
 function petAction() {
@@ -311,8 +361,7 @@ btnFeed.addEventListener('click', () => {
   closePanel();
 });
 btnPlay.addEventListener('click', () => {
-  play();
-  closePanel();
+  startPlayMinigame();
 });
 btnPet.addEventListener('click', () => {
   petAction();
