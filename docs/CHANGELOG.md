@@ -2,6 +2,14 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (24)
+
+**Petting-Cursor: Standard-Zeigehand statt selbst gezeichnetem SVG** (`renderer/style.css`,
+`docs/STATS.md`)
+- Das eigens gepixelte weiße Hand-Icon fürs Streicheln war unnötig — `#pet-canvas.petting`
+  nutzt jetzt einfach `cursor: pointer` (die normale Zeigehand des Betriebssystems) statt der
+  Inline-SVG-Cursor-Grafik.
+
 ## 2026-08-30 (23)
 
 **Radialmenü gleichmäßig verteilt (60°, Start 12 Uhr) + Herz-Bugfix** (`renderer/index.html`,
