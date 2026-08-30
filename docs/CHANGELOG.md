@@ -2,6 +2,23 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (21)
+
+**Automatische Abwesenheitserkennung pausiert den Stat-Verfall** (`main.js`, `renderer/pet.js`,
+`renderer/index.html`, `docs/STATS.md`)
+- Statt eines manuellen "Schlafen schicken"-Buttons (Nutzer hätte dran denken müssen, ihn nach
+  der Rückkehr auch wieder zu deaktivieren) automatische Lösung: `main.js` pollt alle 15s
+  `powerMonitor.getSystemIdleTime()` (system-weit, nicht nur Fokus auf dem eigenen Fenster),
+  meldet per neuem `afk-status`-IPC nur bei Zustandswechsel, ob `AFK_IDLE_SECONDS = 600` (10 Min.)
+  überschritten sind.
+- Renderer setzt `afkIdle` und schickt Grumpy in denselben `sleeping`-Zustand wie nachts —
+  `applySleepState()` prüft jetzt `isNightTime() || afkIdle` statt nur `isNightTime()`, wacht erst
+  auf, wenn keiner der beiden Gründe mehr zutrifft. Kein neuer visueller Zustand nötig, reine
+  Wiederverwendung.
+- **Stat-Verfall pausiert komplett** während `afkIdle` (Guard ganz oben im bestehenden 6s-Verfall-
+  `setInterval`) — kommt man nach langer Abwesenheit nicht zu einem ausgehungerten Tier zurück.
+- Neuer Debug-Button "AFK" zum Testen ohne 10 Minuten Inaktivität abwarten zu müssen.
+
 ## 2026-08-30 (20)
 
 **Bugfix: Blinzeln war dauerhaft (50/50), nicht selten** (`renderer/sprites.js`, `renderer/pet.js`)

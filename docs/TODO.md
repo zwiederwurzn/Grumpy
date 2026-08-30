@@ -3,7 +3,7 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Schlafen schicken | verbraucht keine Stats | soll dafür da sein, wenn man vom PC länger weggeht | oder hast du hier eine bessere Idee?
+_(nichts offen)_
 
 ## Backlog (später, zum Schluss)
 - [ ] Achievements/Erfolge (z.B. "10x gefüttert", "3 Tage nicht krank gewesen")
@@ -33,6 +33,10 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Automatische Abwesenheitserkennung (`powerMonitor.getSystemIdleTime()`, 10 Min.) statt
+      manuellem "Schlafen schicken"-Button — pausiert Stat-Verfall + schickt Grumpy schlafen,
+      wacht bei Aktivität automatisch wieder auf (`main.js`, `renderer/pet.js`,
+      `renderer/index.html`, `docs/STATS.md`)
 - [x] Bugfix: Blinzeln war durch feste 350ms-Alternation dauerhaft (50/50) statt selten — jetzt
       eigener `blinking`-State, zufällig alle 3–9s, kurzer ~150ms-Blinzler
       (`renderer/sprites.js`, `renderer/pet.js`)

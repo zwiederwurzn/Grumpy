@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { encodePng, scalePixels } = require('./pngIcon');
@@ -176,6 +176,21 @@ function createWindow() {
   win.setIgnoreMouseEvents(true, { forward: true });
   setInterval(() => win.setAlwaysOnTop(true, 'screen-saver'), 2000);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  // Automatische Abwesenheitserkennung ("Schlafen schicken" ohne Button, s. TODO/CHANGELOG):
+  // ab AFK_IDLE_SECONDS Sekunden ohne System-weite Maus-/Tastatureingabe (nicht nur im eigenen
+  // Fenster) meldet der Renderer 'afk-status' — der pausiert dann den Stat-Verfall und schickt
+  // Grumpy schlafen, bis wieder Aktivität da ist. Nur bei Zustandswechsel gesendet, nicht bei
+  // jedem Poll, damit der Renderer nicht unnötig oft reagieren muss.
+  const AFK_IDLE_SECONDS = 600;
+  let wasAfk = false;
+  setInterval(() => {
+    const isAfk = powerMonitor.getSystemIdleTime() >= AFK_IDLE_SECONDS;
+    if (isAfk !== wasAfk) {
+      wasAfk = isAfk;
+      win.webContents.send('afk-status', isAfk);
+    }
+  }, 15000);
 
   ipcMain.on('set-ignore-mouse-events', (_event, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });

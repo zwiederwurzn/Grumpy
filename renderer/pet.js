@@ -809,8 +809,11 @@ function wash() {
   saveStats();
 }
 
-// Statuswerte verfallen mit der Zeit
+// Statuswerte verfallen mit der Zeit — pausiert komplett während automatisch erkannter
+// PC-Abwesenheit (s. afkIdle/'afk-status' weiter unten), damit man nicht zu einem
+// ausgehungerten Tier zurückkommt, nur weil man länger weg war.
 setInterval(() => {
+  if (afkIdle) return;
   stats.hunger = clamp(stats.hunger - 1);
   stats.mood = clamp(stats.mood - (stats.hunger < 20 ? 2 : 1));
   stats.energy = clamp(stats.energy + (mode === 'walk' ? -1 : 1));
@@ -827,15 +830,19 @@ setInterval(() => {
   saveStats();
 }, 6000);
 
-// Nachts schläft das Tier automatisch ein und wandert nicht mehr umher.
+// Nachts schläft das Tier automatisch ein und wandert nicht mehr umher — genauso bei
+// automatisch erkannter PC-Abwesenheit (afkIdle, s. 'afk-status'-Listener unten). Beide teilen
+// sich denselben sleeping-Zustand; aufgewacht wird erst, wenn KEINER der beiden Gründe mehr
+// zutrifft.
+let afkIdle = false;
 function applySleepState() {
-  const night = isNightTime();
-  if (night && !sleeping && (mode === 'idle' || mode === 'walk')) {
+  const shouldSleep = isNightTime() || afkIdle;
+  if (shouldSleep && !sleeping && (mode === 'idle' || mode === 'walk')) {
     sleeping = true;
     clearBehaviorTimer();
     mode = 'sleep';
     vx = 0;
-  } else if (!night && sleeping) {
+  } else if (!shouldSleep && sleeping) {
     sleeping = false;
     mode = 'idle';
     scheduleNextBehavior();
@@ -1172,6 +1179,10 @@ ipcRenderer.invoke('get-screen-bounds').then((b) => {
   if (b) applyScreenBounds(b.width, b.height);
 });
 ipcRenderer.on('screen-bounds', (_event, b) => applyScreenBounds(b.width, b.height));
+ipcRenderer.on('afk-status', (_event, isAfk) => {
+  afkIdle = isAfk;
+  applySleepState();
+});
 
 // Debug-Panel (frei positioniert, über Tray-Checkbox ein-/ausgeblendet): löst
 // Funktionen direkt aus, ohne auf Timer/Zufall/Uhrzeit zu warten.
@@ -1277,6 +1288,10 @@ function runDebugAction(action) {
   else if (action === 'sick') debugSetStats(10, 10, stats.energy, 10);
   else if (action === 'full') debugSetStats(100, 100, 100, 100);
   else if (action === 'toggle-night') debugToggleNight();
+  else if (action === 'toggle-afk') {
+    afkIdle = !afkIdle;
+    applySleepState();
+  }
   else if (action === 'grow') debugCycleGrowth();
   else if (action === 'level-up') debugLevelUp();
   else if (action === 'toggle-hat') debugToggleAccessory('hat');

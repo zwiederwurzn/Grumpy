@@ -129,6 +129,14 @@ Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
 
 - **Schlaf**: 23–7 Uhr lokale Zeit schläft Grumpy automatisch (`isNightTime()`), unabhängig von den
   Stats. Stats verfallen in dieser Zeit trotzdem normal weiter (der Verfall-Timer läuft immer).
+- **Automatische Abwesenheitserkennung (AFK)**: `main.js` pollt alle 15s
+  `powerMonitor.getSystemIdleTime()` (system-weite Inaktivität, nicht nur im eigenen Fenster) und
+  meldet per `afk-status`-IPC nur bei Zustandswechsel, ob `AFK_IDLE_SECONDS = 600` (10 Min.)
+  überschritten sind. Renderer setzt `afkIdle` und schickt Grumpy in denselben `sleeping`-Zustand
+  wie nachts (`applySleepState()` prüft jetzt `isNightTime() || afkIdle`) — **und pausiert
+  komplett den Stat-Verfall**, solange `afkIdle` aktiv ist (Guard ganz oben im 6s-Verfall-Tick).
+  Kein manueller Button, wacht automatisch wieder auf, sobald Aktivität zurückkehrt. Debug-Button
+  "AFK" zum Testen ohne 10 Minuten zu warten.
 - **Grundlose Sprüche**: 25 % Chance (`GRUMPY_CHANCE`) beim normalen Idle-Spruch auf einen Seitenhieb
   aus `GRUMPY_PHRASES` statt der neutralen `IDLE_PHRASES` — nur im "normal"-Persönlichkeits-Zustand
   (s.u.) und wenn Grumpy weder hungrig (< 25) noch traurig (< 25) ist, also nicht mit den
