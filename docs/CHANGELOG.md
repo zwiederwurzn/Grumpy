@@ -2,6 +2,25 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (23)
+
+**Radialmenü gleichmäßig verteilt (60°, Start 12 Uhr) + Herz-Bugfix** (`renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`, `renderer/sprites.js`, `docs/STATS.md`)
+- Nach Mockup-Freigabe: alle 6 Buttons jetzt im gleichen 60°-Winkelabstand statt der vorherigen
+  4 Diagonalen + 2 Sonderfällen (Waschen/Medizin an Nord/Süd). Neue Klassen `.dir-12`/`.dir-2`/
+  `.dir-4`/`.dir-6`/`.dir-8`/`.dir-10` (Uhrzeit statt Himmelsrichtung), Reihenfolge im
+  Uhrzeigersinn: Füttern → Outfit → Streicheln → Waschen → Spielen → Medizin. Medizin behält
+  ihren festen 10-Uhr-Platz, auch wenn sie gerade unsichtbar ist.
+- Outfit-Button ist damit von "NE" auf 2 Uhr gewandert — der feste Versatz-Anker vom
+  Outfit-Kategorie-Baum (`#outfit-tree`) musste entsprechend neu berechnet werden
+  (`translate(77.76px, -52.5px)` statt `67px, -67px`), noch nicht visuell gegengetestet.
+- **Bugfix nebenbei gefunden**: `drawIcon()` (zeichnet das ♥-Hearting-Symbol) setzte nie eine
+  eigene `fillStyle`-Farbe — `fillText()` übernahm dadurch die zuletzt vom Körper-Zeichnen
+  gesetzte Farbe, das Herz sah wie ein winziges schwarzes Herz statt eines echten Herzens aus.
+  Jetzt fest `#ff6b81`.
+- Der Herz-Effekt beim kurzen Klick auf Grumpy (kein Wurf) ist komplett entfernt — der Klick
+  gibt weiterhin +5 Laune und einen Spruch, aber ohne `showHearts()`.
+
 ## 2026-08-30 (22)
 
 **Getrennte Status-Icons statt eines generischen Tropfens + Augen bleiben sichtbar**

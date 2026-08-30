@@ -118,9 +118,11 @@ Rechtsklick auf Grumpy öffnet keinen vertikalen Stack mehr, sondern ein Radialm
 exakt um Grumpys Sprite-Mittelpunkt zentriert ist (`--sprite-center-y`, neu berechnet bei jedem
 Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
 
-- Fünf Buttons sitzen dauerhaft auf/um den Ring: Füttern (NW), Outfit (NO), Streicheln (SO),
-  Spielen (SW), Waschen (S, direkt unten — die vier Diagonalen waren schon belegt). Ein sechster,
-  Medizin (N, direkt oben), ist nur sichtbar, solange Grumpy krank ist (`stats.isIll`).
+- Sechs Buttons im gleichen 60°-Winkelabstand auf dem Ring (Ø140px, Radius 69px), erster Button
+  auf 12 Uhr, dann im Uhrzeigersinn: Füttern (12), Outfit (2), Streicheln (4), Waschen (6),
+  Spielen (8), Medizin (10). Medizin behält ihren festen 10-Uhr-Platz auch wenn sie gerade
+  unsichtbar ist (nur sichtbar solange `stats.isIll`) — die übrigen fünf rutschen also nicht
+  nach, wenn sie erscheint/verschwindet.
 - Die vier Stats werden nicht als Balken mit Prozentzahl dargestellt, sondern als kompakte
   4-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie/Sauberkeit). Reine Deckkraft-Punkte
   waren nicht ablesbar genug — jeder Punkt ist ein kleiner Füllstandskreis (`conic-gradient`,

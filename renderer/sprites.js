@@ -233,10 +233,15 @@ function drawFrame(ctx, rows, originX, originY, scale) {
 }
 
 // Zeichnet ein kleines animiertes Symbol (Herz/Schweißtropfen/Schlaf-Zzz) über dem Kopf.
+// Nur noch fürs ♥-Hearting-Symbol genutzt (Sleep/Sick/Hunger/Love-Icons haben eigene
+// drawXIcon()-Funktionen mit fester Farbe, s.o.). fillStyle explizit setzen — sonst übernimmt
+// fillText() die zuletzt vom Körper-Zeichnen gesetzte Farbe (sah dadurch wie ein winziges
+// schwarzes Herz statt eines echten Herzens aus).
 function drawIcon(ctx, originX, originY, scale, tick, symbol, xFrac = 0.5) {
   const bob = Math.sin(tick / 6) * 2;
   ctx.font = `${scale * 1.8}px sans-serif`;
   ctx.textAlign = 'center';
+  ctx.fillStyle = '#ff6b81';
   ctx.fillText(symbol, originX + GRID_WIDTH * scale * xFrac, originY - scale * 0.4 + bob);
 }
 

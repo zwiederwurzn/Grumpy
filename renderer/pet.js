@@ -1044,9 +1044,9 @@ document.addEventListener('mouseup', (e) => {
   canvas.classList.remove('dragging');
   const moved = Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y);
   if (moved < 6) {
-    // Das war eher ein Klick als ein Ziehen
+    // Das war eher ein Klick als ein Ziehen — keine Herzen mehr hier, drawIcon() zeichnet das
+    // ♥-Symbol ohne eigene Fillstyle-Farbe, dadurch wirkte es als winziges schwarzes Herz.
     stats.mood = clamp(stats.mood + 5);
-    showHearts(1200);
     showBubble(pickPhrase(), 1500);
     mode = 'fly';
     vx = 0;

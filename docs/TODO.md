@@ -33,6 +33,11 @@ _(nichts offen)_
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Radialmenü gleichmäßig im 60°-Winkelabstand verteilt, erster Button auf 12 Uhr, Medizin auf
+      fester 10-Uhr-Position (Mockup vorab abgestimmt); Outfit-Baum-Anker entsprechend neu
+      berechnet (ungetestet); Herz beim kurzen Klick auf Grumpy entfernt + `drawIcon()`-Bugfix
+      (Herz-Symbol hatte keine eigene Farbe, wirkte schwarz) (`renderer/index.html`,
+      `renderer/style.css`, `renderer/pet.js`, `renderer/sprites.js`, `docs/STATS.md`)
 - [x] Getrennte Status-Icons statt eines generischen Tropfens: Knochen (Hunger), Herz (Laune),
       Tropfen (Sauberkeit/Krankheit) — kleiner als vorher; Augen bleiben jetzt auch bei "traurig"
       offen sichtbar (waren fälschlich immer geschlossen) (`renderer/sprites.js`, `renderer/pet.js`)

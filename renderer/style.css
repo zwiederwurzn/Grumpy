@@ -194,26 +194,27 @@ html, body {
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-/* Radius 69px um die Sprite-Mitte, exakt auf dem Ring (Ø140px). Fünfter Button (Waschen) sitzt
-   gerade nach Süden statt auf einer der Diagonalen, da die anderen vier Positionen belegt sind
-   — kein gleichmäßiges 5-Ecken-Layout, aber ohne die bestehenden vier Buttons neu anzuordnen. */
-.radial-btn.dir-nw { transform: translate(calc(-50% - 49px), calc(-50% - 49px)); }
-.radial-btn.dir-ne { transform: translate(calc(-50% + 49px), calc(-50% - 49px)); }
-.radial-btn.dir-se { transform: translate(calc(-50% + 49px), calc(-50% + 49px)); }
-.radial-btn.dir-sw { transform: translate(calc(-50% - 49px), calc(-50% + 49px)); }
-.radial-btn.dir-s { transform: translate(-50%, calc(-50% + 69px)); }
-/* Sechster Button (Medizin) nur sichtbar, solange krank — sitzt symmetrisch zu Waschen im
-   Norden. Könnte knapp an #radial-stats (-90px) heranreichen, da beide nur gelegentlich
-   gleichzeitig sichtbar sind (Stats-Pille immer, Medizin nur im Krankheitsfall); ggf.
-   nachjustieren, falls sie sich optisch berühren. */
-.radial-btn.dir-n { transform: translate(-50%, calc(-50% - 69px)); }
+/* Radius 69px um die Sprite-Mitte, exakt auf dem Ring (Ø140px). 6 Positionen im gleichen
+   60°-Winkelabstand statt der vorherigen 4 Diagonalen + 2 Sonderfällen, erste Position (Füttern)
+   auf 12 Uhr, dann im Uhrzeigersinn (2/4/6/8/10 Uhr) — s. Mockup. Medizin behält ihren festen
+   10-Uhr-Platz auch wenn sie gerade unsichtbar ist (nur sichtbar solange krank), damit die
+   übrigen fünf Buttons nicht nachrutschen, wenn sie erscheint/verschwindet. Offsets:
+   12 Uhr (0°) = (0, -69); 2/10 Uhr (±60°) = (±59.76, -34.5); 4/8 Uhr (±120°) = (±59.76, 34.5);
+   6 Uhr (180°) = (0, 69). */
+.radial-btn.dir-12 { transform: translate(-50%, calc(-50% - 69px)); }
+.radial-btn.dir-2 { transform: translate(calc(-50% + 59.76px), calc(-50% - 34.5px)); }
+.radial-btn.dir-4 { transform: translate(calc(-50% + 59.76px), calc(-50% + 34.5px)); }
+.radial-btn.dir-6 { transform: translate(-50%, calc(-50% + 69px)); }
+.radial-btn.dir-8 { transform: translate(calc(-50% - 59.76px), calc(-50% + 34.5px)); }
+.radial-btn.dir-10 { transform: translate(calc(-50% - 59.76px), calc(-50% - 34.5px)); }
 
-.radial-btn.dir-nw:hover { transform: translate(calc(-50% - 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
-.radial-btn.dir-ne:hover { transform: translate(calc(-50% + 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
-.radial-btn.dir-se:hover { transform: translate(calc(-50% + 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
-.radial-btn.dir-sw:hover { transform: translate(calc(-50% - 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
-.radial-btn.dir-n:hover { transform: translate(-50%, calc(-50% - 71px)); box-shadow: 3px 3px 0 #101010; }
-.radial-btn.dir-s:hover { transform: translate(-50%, calc(-50% + 71px)); box-shadow: 3px 3px 0 #101010; }
+/* Hover: Radius 69 → 71px in Richtung des jeweiligen Winkels, gleiches "Anheben" wie vorher. */
+.radial-btn.dir-12:hover { transform: translate(-50%, calc(-50% - 71px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-2:hover { transform: translate(calc(-50% + 61.49px), calc(-50% - 35.5px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-4:hover { transform: translate(calc(-50% + 61.49px), calc(-50% + 35.5px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-6:hover { transform: translate(-50%, calc(-50% + 71px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-8:hover { transform: translate(calc(-50% - 61.49px), calc(-50% + 35.5px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-10:hover { transform: translate(calc(-50% - 61.49px), calc(-50% - 35.5px)); box-shadow: 3px 3px 0 #101010; }
 
 .radial-btn:active { box-shadow: 1px 1px 0 #101010; }
 
@@ -232,13 +233,15 @@ html, body {
   /* Bewusst OHNE -50%-Selbstzentrierung: die Box wächst nach rechts (mehr Kategorien/offene
      Äste ändern ihre Breite/Höhe), eine -50%-Eigenbreite würde die Ausrichtung zum Outfit-
      Button dann bei jeder Größenänderung verschieben. Stattdessen fester Versatz relativ zur
-     Ring-Mitte: Outfit-Button (NE) sitzt bei (+49px, -49px) (.dir-ne), Kreise sind aber 36px
-     groß (32px + 2px Rand je Seite, kein box-sizing:border-box gesetzt) → Radius 18px, nicht
-     16. Button-Mitte damit auf Höhe -49px, rechte Kante bei +67px. Der Baum beginnt direkt mit
-     einem .h-connector (keine zusätzliche Lücke, die Linie IST der einheitliche 16px-Abstand,
-     genau wie zwischen den Kategorie-Knoten); oberste Kante auf Höhe der Button-Mitte minus
-     Knoten-Radius (align-items:flex-start): -49 - 18 = -67. */
-  transform: translate(67px, -67px);
+     Ring-Mitte: Outfit-Button sitzt jetzt auf 2 Uhr bei (+59.76px, -34.5px) (.dir-2, s.
+     gleichmäßige 60°-Verteilung oben), Kreise sind 36px groß (32px + 2px Rand je Seite, kein
+     box-sizing:border-box gesetzt) → Radius 18px. Rechte Kante bei +77.76px, Button-Mitte auf
+     Höhe -34.5px. Der Baum beginnt direkt mit einem .h-connector (keine zusätzliche Lücke, die
+     Linie IST der einheitliche 16px-Abstand, genau wie zwischen den Kategorie-Knoten); oberste
+     Kante auf Höhe der Button-Mitte minus Knoten-Radius (align-items:flex-start):
+     -34.5 - 18 = -52.5. Neu berechnet, seit der Outfit-Button auf 2 Uhr verschoben wurde — noch
+     nicht visuell gegengetestet. */
+  transform: translate(77.76px, -52.5px);
   display: none;
   flex-direction: row;
   align-items: flex-start;
