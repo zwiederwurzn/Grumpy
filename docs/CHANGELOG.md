@@ -2,6 +2,201 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (6)
+
+**Outfit-Menü als Kategorie-Baum statt Flyout-Box** (`renderer/index.html`, `renderer/style.css`,
+`renderer/pet.js`)
+- Ersetzt die Flyout-Box vom Vormittag (die erst gerade auf "wächst nach links" umgestellt
+  wurde) komplett durch einen anderen Interaktions-Ansatz nach Nutzer-Referenzbild: 3
+  Kategorie-Knoten in fester Reihenfolge Kopf/Brille/Hals (`#cat-head`/`#cat-eyes`/`#cat-neck`),
+  horizontal verbunden über `.h-connector`-Striche, jeder Knoten zeigt entweder das Icon des
+  dort aktuell ausgerüsteten Items oder bleibt leer (`syncOutfitTree()`).
+- Klick auf einen Kategorie-Knoten klappt dessen eigenen Item-Ast (`.tree-branch`) darunter auf
+  — Akkordeon, `closeBranches()` sorgt dafür, dass immer nur ein Ast gleichzeitig offen ist.
+  Klick auf ein Item darin verhält sich wie bisher (exklusiv pro Kategorie, erneuter Klick zieht
+  aus) — die bestehende `ACCESSORY_DEFS`-Kategorisierung und Level-Sperren sind unverändert,
+  nur `syncOutfitTree()` zusätzlich aufgerufen, damit der Kategorie-Knoten die neue Auswahl
+  übernimmt ("slided durch").
+- **Bewusst nach RECHTS wachsend** (anders als die linkswachsende Flyout-Box von heute Vormittag),
+  weil das Referenzbild das so vorgab. Da rechts von Grumpy auch die Sprechblase sitzt, wird sie
+  jetzt über eine neue `.suppressed`-Klasse (`opacity:0 !important`) ausgeblendet, solange der
+  Baum offen ist (`btnOutfit`-Click-Handler setzt/entfernt die Klasse, `closePanel()` räumt sie
+  beim Schließen mit auf) — sonst hätten sich Baum und Blase weiterhin überlagert.
+- Mausdurchlässigkeits-Hit-Test (`outfitTree.getBoundingClientRect()`) und alle
+  `syncAccessoryButtons()`-Aufrufstellen (Laden, Level-Aufstieg, Debug-Reset/-Toggle) um
+  `syncOutfitTree()` ergänzt, damit die Knoten-Icons überall konsistent bleiben.
+- **Positions-Nachbesserung**: erster Versatz-Schätzwert saß nicht auf Höhe des Outfit-Buttons.
+  Jetzt ohne `-50%`-Selbstzentrierung positioniert (die hätte bei jeder Größenänderung des Baums
+  — neue Kategorie, offener/geschlossener Ast — die Ausrichtung verschoben), sondern mit festem
+  Versatz von der Ring-Mitte aus, abgeleitet von der tatsächlichen NE-Button-Position
+  (`.dir-ne`, +49px/−49px, 16px Radius): Baum setzt bei `translate(75px, -65px)` an, exakt auf
+  Höhe der Button-Mitte, 10px rechts von dessen Kante.
+
+## 2026-08-30 (5)
+
+**Drei Bugfixes: hängt in der Luft, Radialmenü beim Werfen, zu kurze Sprechblasen** (`renderer/pet.js`)
+- **Bug: bleibt manchmal in der Luft "stehen" und wandert dort herum.** Ursache:
+  `temporaryMode()` (genutzt von Füttern/Spielen/Bier-Gag) überschrieb `mode` bedingungslos,
+  auch während `mode === 'fly'` noch aktiv die Wurf-Physik simulierte — ein Klick auf
+  Füttern/Spielen mitten im Flug fror ihn an der aktuellen Höhe ein, `update()`s `walk`/`idle`-
+  Zweige verändern `spriteTop` aber nie, also blieb er dauerhaft auf Kopfhöhe hängen. Zusätzlich
+  konnte ein bereits laufendes `temporaryMode`-Timeout nach Ablauf einen zwischenzeitlich neu
+  gestarteten Flug wieder überschreiben. Fix: `temporaryMode()` no-opt jetzt, solange
+  `mode === 'fly'`, und der Timeout-Callback prüft vor dem Zurücksetzen, ob `mode` überhaupt noch
+  der ist, den er selbst gesetzt hat.
+- **Radialmenü blieb beim Werfen offen** an der alten Position, während Grumpy wegflog. Neuer
+  `closePanel()`-Aufruf im `mouseup`-Handler, sobald ein echter Wurf (kein bloßer Klick)
+  registriert wird.
+- **Sprechblasen zu kurz für lange Sprüche.** `showBubble(text, duration)` hatte pro Aufrufstelle
+  feste 1200–2200ms, unabhängig von der Textlänge — bei den bis zu 81 Zeichen langen
+  `GRUMPY_PHRASES` (z.B. per Klick auf Grumpy, dort bisher nur 1500ms) reichte das nicht zum
+  Lesen. Der zweite Parameter heißt jetzt `minDuration`: tatsächliche Anzeigedauer ist
+  `max(minDuration, 900 + Zeichenzahl * 60)`, gedeckelt bei 6500ms. Kein Aufrufer musste
+  angepasst werden, die bestehenden Werte wirken jetzt als Mindestdauer statt fester Dauer.
+
+## 2026-08-30 (4)
+
+**Grundloses Bier-Idle-Event + Litter** (`renderer/pet.js`, `renderer/index.html`)
+- Neuer `BEER_CHANCE = 0.15`-Roll bei jedem Random-Sprech-Tick (`scheduleRandomSpeech()`, alle
+  ~15–40s): statt eines normalen Spruchs hält Grumpy kurz den `eat`-Frame (Mund offen, wie beim
+  Füttern — kein neues Sprite nötig), zeigt ein 🍺-Icon über dem Kopf (`drinkingBeer`-Flag,
+  Priorität direkt nach `hearting` in `render()`) und eine "Prost!"-Blase.
+- Danach `spawnLitter()`: legt eine 🥫-Dose als eigenes, `position:fixed` positioniertes
+  DOM-Element (nicht auf Grumpys Canvas!) an der aktuellen Position ab — bewusst nicht auf dem
+  Canvas gezeichnet, weil das mit Grumpy mitwandern würde; ein separates Fixed-Element bleibt
+  liegen, wenn er weiterläuft. Deckelt bei `MAX_LITTER = 6`, ältester Eintrag fliegt raus
+  (`Array.shift()` + `el.remove()`).
+- Bewusst nicht persistiert (kein `localStorage`-Eintrag) — Litter ist rein kosmetisch für diese
+  erste Version; "Aufräumen" (Mülleimer/Besen) ist ein eigener, späterer TODO-Punkt, an dem sich
+  dann auch die Frage nach Persistenz stellt.
+- `debugReset()` räumt Litter mit auf; neuer Debug-Button "Bier" (`data-debug="beer"`) triggert
+  die Sequenz sofort über eine gemeinsame `triggerBeer()`-Funktion (Random-Version
+  `maybeDrinkBeer()` prüft nur zusätzlich Chance/Mode/Cap, ruft dieselbe Funktion).
+- Sound: `sound.playFeed()` wiederverwendet (kein neuer Sound für diesen kleinen Gag).
+
+## 2026-08-30 (3)
+
+**Outfit-Menü: wächst nach links, NES-Optik statt durchsichtiger Box** (`renderer/style.css`)
+- **Ursache**: `#outfit-picker` war mit `left:50%` + `transform:translate(-50%+46px, ...)` faktisch
+  um seinen Anker zentriert, wuchs also mit mehr Kategorien/Items in beide Richtungen — insbesondere
+  nach rechts, wo auch die Sprechblase sitzt (`#bubble`, `left:100%` vom Wrapper). Beide
+  überlagerten sich dadurch.
+- **Fix**: `transform: translate(calc(-100% + 62px), calc(-50% - 82px))` — die rechte Kante der Box
+  bleibt fix nahe am Outfit-Button (NE), die linke Kante wandert mit wachsendem Inhalt weiter nach
+  links. Wächst jetzt also strikt nach links, kollidiert nicht mehr mit der Blase rechts.
+- **Optik vereinheitlicht**: durchsichtige `rgba(17,20,28,0.6)`-Box mit dünnem hellen Rand ersetzt
+  durch dieselbe harte NES-Sprache wie `.mini-btn`/`.radial-btn`/`#bubble` (weißer Hintergrund,
+  2px schwarzer Rand, harter Versatz-Schatten `2px 2px 0 #101010`). `.outfit-cat-label` dafür von
+  weißer Schrift mit 4-Richtungen-Text-Shadow-Outline (nötig auf durchsichtigem Grund) auf einfache
+  dunkle Schrift umgestellt, da sie jetzt auf weißem Grund sitzt.
+
+## 2026-08-30 (2)
+
+**Kronen-Rework: 4-Zeilen-Design mit eigenen Farben** (`renderer/sprites.js`, `renderer/pet.js`)
+- Über `tools/costume-editor.html` entworfenes Design übernommen — für die Krone, nicht den Hut
+  (der behält vorerst sein bisheriges 2-zeiliges Umriss-Braun-Design). `CROWN_ROWS` hat jetzt
+  4 statt 2 Zeilen, Body-Gold (`O`) als Grundform plus drei neue Akzentfarben (`Y` Grün,
+  `J` Edelstein-Blau, `R` Koralle) in `COLORS` ergänzt.
+- **Bugfix dabei aufgedeckt**: `TOP_PAD = 3` in `pet.js` reservierte nur 3 Zeilen Puffer über dem
+  Sprite-Kopf (für Herzen/Icons und Hut/Krone-Overlays). Bei 4 Zeilen wurde dadurch die oberste
+  Zeile ins Negative gerechnet und vom Canvas abgeschnitten — derselbe Bug trat vorher schon in
+  der Editor-Vorschau auf (dort über `TOP_PAD_ROWS` behoben, siehe unten). `TOP_PAD` auf 4 erhöht;
+  Sprite-Mittelpunkt-Berechnung für den Radialmenü-Anker bleibt unberührt, da die laut Kommentar
+  in `pet.js` ohnehin unabhängig von `TOP_PAD` ist (`GRID_HEIGHT*SCALE/2`).
+- Editor um eine vierte Hut-Vorlage ("D · Zylinder") ergänzt sowie zwei kleinere Fixes: derselbe
+  `TOP_PAD`-Clipping-Bug in der Editor-Vorschau (jetzt an `MAX_ROWS` gekoppelt statt fest auf 3),
+  und der "Farbe hinzufügen"-Button überschreibt jetzt den Hex-Wert eines bereits belegten Keys
+  (inkl. Live-Update aller damit bemalten Pixel) statt nur mit einem Alert abzubrechen.
+- **Schwebe-Effekt bei Hut/Krone behoben**: Zeile 0 des Körpers (`'....BBBB....'`) ist bewusst
+  schmal, um oben rund auszusehen — ein breites, flaches Kostüm-Teil wie die neue Krone
+  (unterste Zeile `'OOOOOOOOOOOO'`, volle Breite) saß bisher exakt eine Reihe darüber und ließ
+  links/rechts eine sichtbare Lücke zur eigentlichen (breiteren) Kopfform darunter frei. Die
+  unterste Kostüm-Zeile wird jetzt eine Reihe tiefer gezeichnet (`- (ROWS.length - i - 1)` statt
+  `- (ROWS.length - i)`), überdeckt also Zeile 0 statt nur darüber zu schweben. Betrifft nur die
+  `hat`-Position (Hut/Krone) — Brille/Sonnenbrille/Schal lagen schon immer direkt auf einer
+  Körperzeile, nicht darüber. `tools/costume-editor.html` entsprechend nachgezogen, damit die
+  Editor-Vorschau weiter zur echten Positionierung passt.
+- Nach visueller Kontrolle nochmal 2 Zeilen tiefer nachjustiert (Versatz jetzt `- 3` statt `- 1`
+  in der Offset-Formel) — bei der 4-zeiligen Krone liegen die untersten 2 Zeilen dadurch bewusst
+  über Körperzeile 1/2, nicht nur Zeile 0.
+
+**Editor umgebaut: ein Raster + freier Name statt fixer Item-Tabs** (`tools/costume-editor.html`)
+- Bisher gab's 5 feste Tabs (Hut/Brille/Sonnenbrille/Schal/Krone) mit je eigener Rastergröße und
+  fest einprogrammierter Position (hat/eyes/mouth). Ersetzt durch ein einziges Raster: Name frei
+  eintippen (wird zum Export-Konstantennamen), Zeilen oben/unten unabhängig voneinander per
+  Button hinzufügen/entfernen, Versatz zum Körper als eigener Zahlenwert (mit Kopf/Augen/Mund als
+  Schnellwahl-Buttons statt fixer Kategorien).
+- `MAX_ROWS` auf 10 erhöht (vorher 4) — Wunsch war ausdrücklich mehr Höhe zum Pixeln.
+- **"+ oben"** fügt eine Zeile oben hinzu und verringert den Versatz um 1 gleichzeitig, damit
+  bestehende Pixel visuell an derselben Stelle bleiben und nur nach oben gewachsen wird (bzw.
+  umgekehrt bei "− oben"). "+ unten"/"− unten" ändern nur die Zeilenzahl, der Versatz bleibt fix.
+- Canvas-Padding wird jetzt pro Entwurf dynamisch aus Versatz + Zeilenzahl berechnet (`renderSprite()`
+  in `costume-editor.html`), statt eines festen Werts — verhindert das Abschneiden-Problem von
+  vorhin grundsätzlich, unabhängig davon, wie hoch/tief ein Entwurf gebaut wird.
+- Gespeicherte Entwürfe liegen jetzt unter einem Namen (`localStorage`-Key `designs`, nicht mehr
+  pro Item-Tab) — bestehende alte Einträge (`hut`/`brille`/`sonnenbrille`/`schal`/`krone`) werden
+  beim ersten Laden einmalig automatisch übernommen, damit nichts verloren geht.
+- Die 5 vordefinierten A/B/C/D-Kontrast-Vorlagen aus dem ursprünglichen Mockup sind damit raus —
+  das Tool ist jetzt bewusst freies Pixeln statt Vorlagen-Auswahl.
+
+**Kostüm-Teile dürfen jetzt breiter sein als der Körper** (`renderer/sprites.js`, `renderer/pet.js`,
+`tools/costume-editor.html`)
+- Anlass: Referenzbild einer deutlich detaillierteren Krone (schwarzer Umriss, zweifarbiges Gold,
+  Karo-Muster aus Edelsteinen, 5 Zacken) — dafür reichen 12 Spalten (Körperbreite) nicht, sowas
+  braucht eher 16+ Spalten und damit einen eigenen horizontalen Versatz zum Zentrieren, analog zum
+  vertikalen Versatz von eben.
+- `drawPixelRow()` in `sprites.js` bekommt einen neuen `xOffset`-Parameter (Default 0, also
+  abwärtskompatibel für alle bestehenden Aufrufe ohne Versatz).
+- **Krone neu gepixelt** als erster Schritt Richtung des Referenzbilds: `CROWN_ROWS` jetzt 16 statt
+  12 Zeichen breit (7 statt 4 Zeilen hoch) — 3 sichtbare Zacken-Cluster, Karo-Band aus Gold (`O`)
+  und neuem Pink-Edelstein (`H`, `#e35c94`), zweifarbiges Gold-Band (`O` oben, `S`-Schatten unten)
+  als Basis, durchgehender Rand. Bewusst noch der warme Sprite-Umriss (`B`) statt reinem Schwarz
+  aus der Vorlage, für denselben Look wie der Rest des Sprites. Zentriert per neuem
+  `CROWN_X_OFFSET = -2`. Die Y/J/R-Akzentfarben aus dem vorigen (zwischenzeitlichen) Krone-Entwurf
+  sind raus, da nicht mehr gebraucht.
+- **`pet.js`**: `TOP_PAD` 4 → 5 (mehr Kopfraum für die höhere Krone), neuer `SIDE_PAD = 6` —
+  Canvas-Breite ist jetzt `(GRID_WIDTH + 2*SIDE_PAD) * SCALE` statt nur `GRID_WIDTH * SCALE`,
+  `originX` in `render()` entsprechend auf `SIDE_PAD * SCALE` verschoben und
+  `wrapper.style.left` um denselben Betrag kompensiert, damit sich Grumpys tatsächliche
+  Bildschirmposition/Physik (`SPRITE_W`, bleibt bewusst nur `GRID_WIDTH * SCALE`) nicht ändert —
+  nur die sichtbare Canvas-Fläche links/rechts wächst, damit breitere Kostüme nicht abgeschnitten
+  werden. Die radiale Menü-Zentrierung (`#pet-panel { left:50% }`, relativ zur Shrink-to-fit-Breite
+  von `#pet-wrapper` = Canvas-Breite) bleibt korrekt zentriert, da `SIDE_PAD` symmetrisch ist.
+- **Editor** (`tools/costume-editor.html`): analog zum vertikalen Raster jetzt auch
+  "+ links/rechts"/"− links/rechts" für die Breite, plus horizontaler Versatz mit eigenem
+  Zahlenfeld + "Mitte"-Schnellwahl. Canvas-Padding in der Vorschau wird jetzt auch horizontal
+  dynamisch aus Breite + Versatz berechnet. Export-Text zeigt jetzt beide möglichen
+  Positionsformeln (wächst nach unten wie Brille/Schal, oder Basis fix + wächst nach oben wie
+  Hut/Krone) und die nötige `_X_OFFSET`-Konstante, wenn Breite/Versatz vom Körper abweichen.
+- Aktueller Krone-Stand aus `sprites.js` wird beim ersten Laden automatisch als "krone"-Entwurf
+  in den Editor übernommen (nur falls dort noch nichts gespeichert ist), als Ausgangspunkt zum
+  Weiterverfeinern Richtung Referenzbild.
+
+## 2026-08-30
+
+**Kostüm-Kontrast-Mockup + lokaler Pixel-Editor** (`tools/costume-editor.html`, `CLAUDE.md`)
+- **Ursache**: Hut/Brille/Sonnenbrille/Krone sind in `sprites.js` komplett in `#2b1d0e`
+  gezeichnet — derselben Farbe wie Grumpys eigener Umriss. Auf dem dunklen Desktop-Hintergrund,
+  auf dem die App läuft, sind sie dadurch kaum sichtbar. Nur der Schal hat mit Rot eine eigene
+  Farbe und sticht entsprechend als einziges Teil hervor.
+- **Mockup als Artifact**: Vergleichs-Mockup mit 3 Kontrast-Richtungen je Teil (Akzentfarbe /
+  + Hellrand-Halo / + mehr Fläche), jeweils in Nahaufnahme und echter Spielgröße (×6) auf
+  dunklem Grund gerendert, um die Sichtbarkeit realistisch zu testen statt nur in der Zoom-Ansicht.
+  Der alte TODO-Verweis auf `localhost:61443` war eine nicht persistierte Visual-Companion-Session
+  und ist ersatzlos weg — für diese Art Vergleichs-Mockup läuft es ab jetzt über Artifacts statt
+  über den Browser-Companion-Server (neue Regel in `CLAUDE.md`).
+- **`tools/costume-editor.html`**: reines lokales Dev-Tool (kein Server, `file://` reicht), um die
+  finalen Pixel-Werte selbst zu setzen — Kostüm-Teil wählen, Vorlage (Ist-Zustand/A/B/C) laden oder
+  leer starten, Raster anklicken zum Bemalen (inkl. eigener Hex-Farben), Live-Vorschau am
+  Grumpy-Body in Zoom und echter Größe, Export-Feld mit fertigem `sprites.js`-Snippet zum
+  Copy-Paste. Arbeitsstand pro Teil in `localStorage`. Bewusst kein automatisches Schreiben in
+  `sprites.js` — Übernahme bleibt manuell.
+- Anders als der Vergleichs-Mockup ist der Editor ein wiederverwendbares Tool, kein Wegwerf-Artefakt
+  — deshalb lokal im Repo statt als gehosteter Artifact-Link.
+- `CLAUDE.md` um eine Mockup-Regel ergänzt ("immer als Artifact, nicht über den
+  Visual-Companion-Server") — gilt für Vergleichs-/Entscheidungs-Mockups, nicht für Dev-Tools wie
+  den Editor.
+
 ## 2026-08-29
 
 **Radialmenü-Fixes: Menü ließ sich nicht schließen, Stats nicht ablesbar** (`renderer/index.html`,

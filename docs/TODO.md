@@ -4,19 +4,54 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 
 ## Offen
 - [ ] Mockup für Schlafsymbol zzz soll mehr pixel sein (3 Varianten)
-- [ ] Rework aller Kleidungsstücke. Mockup mit je 3 Varianten je item
-- [ ] 
-- [ ] 
-- [ ] 
-- [ ] 
-- [ ] 
+- [ ] Aktuell wird ein icon eingeblendet wenn Grumpy Hunger hat (Tropfen) das soll auch gepixelt werden damit es zum rest passt und ggf ein bisschen größer sein
+- [ ] Sauberkeit/Hygiene als 4. Stat (waschen als neue Aktion) aufräumen wäre auch witzig z.B. die Bierdosen. Hierzu entweder Mülleimer wo man die sachen reinwirft oder Besen mit dem man sowas entfernen kann
+- [ ] Persönlichkeit/Traits, die sich aus dem Pflegeverhalten entwickeln (z.B. viel Spielen → verspielter Charakter mit eigenen Reaktionen)
+- [ ] Krankheits-Events aktiv heilen (Medizin geben) statt nur passiver Sick-State
+- [ ] Reaktion auf System-Events (Uhrzeit/Wetter/CPU-Last)
+- [ ] Zufällige Mini-Events beim Idle (nur zum Beobachten, kein Klick-Minispiel — das kam beim letzten Anlauf nicht gut an)
+- [ ] Mehrstufige Streichel-/Spiel-Kombos statt Einzelklick
+- [ ] Farbvarianten pro Kostüm statt nur 1 Design je Slot
+- [ ] Wenn ich ihn rumwerfe Blinzelt er danach 5x. Blinzeln soll nur random auftreten und eher selten
+- [ ] Schlafen schicken | verbraucht keine Stats | soll dafür da sein, wenn man vom PC länger weggeht | oder hast du hier eine bessere Idee?
 
+## Backlog (später, zum Schluss)
+- [ ] Achievements/Erfolge (z.B. "10x gefüttert", "3 Tage nicht krank gewesen")
+- [ ] Mehrere Haustiere gleichzeitig / Haustier-Wechsel / Pinguin
 
 
 ## In Arbeit
-_(nichts in Arbeit)_
+- [ ] Outfit-Menü zum Kategorie-Baum umgebaut (Kopf/Brille/Hals-Knoten + Item-Äste,
+      Akkordeon, wächst nach rechts, Sprechblase wird währenddessen ausgeblendet) —
+      `renderer/index.html`/`style.css`/`pet.js`. Position noch nicht visuell gegengetestet,
+      ggf. Versatz-Werte nachjustieren
+- [ ] Rework aller Kleidungsstücke (Hut/Brille/Sonnenbrille/Schal/Krone): Ziel jetzt deutlich
+      detaillierter (Referenzbild: mehrfarbiger Umriss/Schattierung, Karo-Muster, breiter als der
+      Körper) statt nur simplem Kontrast-Fix. Pixel-Editor liegt in `tools/costume-editor.html`,
+      unterstützt jetzt auch Breite + horizontalen Versatz (nicht mehr nur 12 Spalten fix).
+      - [x] Grundlage geschaffen: `drawPixelRow()`/`drawAccessories()` in `sprites.js` und Canvas
+            in `pet.js` (`SIDE_PAD`) unterstützen jetzt Kostüme breiter als der Körper
+      - [ ] Krone: erster grober 16-Spalten-Entwurf in `sprites.js` (Zacken + Karo-Edelstein-Band
+            + zweifarbiges Gold) — noch nicht final, weiter Richtung Referenzbild verfeinern
+            (z.B. im Editor unter "krone" laden, der aktuelle Stand ist dort vorbefüllt)
+      - [ ] Hut, Brille, Sonnenbrille, Schal noch offen; bei >1 Zeile für Brille/Sonnenbrille
+            muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Bugfix: Grumpy blieb nach einer Aktion (Füttern/Spielen) mitten im Wurf manchmal in der
+      Luft hängen und wanderte dort umher — `temporaryMode()` unterbricht die Wurf-Physik nicht
+      mehr (`renderer/pet.js`)
+- [x] Radialmenü schließt sich jetzt automatisch bei einem echten Wurf (`renderer/pet.js`)
+- [x] Sprechblasen bleiben jetzt lange genug für die Textlänge sichtbar (Mindestdauer statt
+      fester Dauer, bis zu 6,5s für die längsten Sprüche) (`renderer/pet.js`)
+- [x] Grumpy trinkt gelegentlich grundlos ein Bier (🍺-Icon + "Prost!"-Blase, reuse des
+      eat-Frames) und wirft die Dose danach als Litter (🥫, max. 6 gleichzeitig) an seiner
+      Position ab — rein kosmetisch, nicht persistiert; Aufräumen ist ein eigener späterer
+      TODO-Punkt (`renderer/pet.js`, `renderer/index.html`)
+- [x] Outfit-Menü wächst jetzt nach links (rechte Kante fix beim Outfit-Button) statt symmetrisch
+      um seinen Anker — überlagerte sich sonst mit der Sprechblase, die ebenfalls rechts von
+      Grumpy sitzt; Optik auf denselben harten NES-Stil wie die Radialmenü-Buttons umgestellt
+      (weiß/schwarz/harter Schatten statt durchsichtiger Box) (`renderer/style.css`)
 - [x] Wurf-Physik: `fly`-Modus mit Gravitation, Wand-/Boden-Bounce und Bodenreibung (`renderer/pet.js`)
 - [x] Stat-Balken (Hunger/Laune/Energie) + Aktions-Buttons (Füttern/Spielen/Streicheln) in einem
       Panel, das per Rechtsklick auf das Tier auf-/zugeklappt wird (`renderer/index.html`,

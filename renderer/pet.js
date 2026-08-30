@@ -25,7 +25,8 @@ const ACCESSORY_DEFS = {
 };
 
 let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
-const TOP_PAD = 3; // Reihen Puffer über dem Sprite, für Herzen
+const TOP_PAD = 5; // Reihen Puffer über dem Sprite, für Herzen + höchstmögliches Kostüm-Teil
+const SIDE_PAD = 6; // Spalten Puffer links/rechts, für Kostüm-Teile breiter als der Körper (z.B. Krone)
 let SPRITE_W = GRID_WIDTH * SCALE;
 let SPRITE_H = GRID_HEIGHT * SCALE;
 
@@ -42,10 +43,21 @@ const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
 const accessoryButtons = Array.from(document.querySelectorAll('.accessory'));
 const btnOutfit = document.getElementById('btn-outfit');
-const outfitPicker = document.getElementById('outfit-picker');
+const outfitTree = document.getElementById('outfit-tree');
+const ACCESSORY_EMOJI = { hat: '🎩', crown: '👑', glasses: '👓', sunglasses: '🕶️', scarf: '🧣' };
+const catNodes = {
+  head: document.getElementById('cat-head'),
+  eyes: document.getElementById('cat-eyes'),
+  neck: document.getElementById('cat-neck'),
+};
+const branches = {
+  head: document.getElementById('branch-head'),
+  eyes: document.getElementById('branch-eyes'),
+  neck: document.getElementById('branch-neck'),
+};
 const debugPanel = document.getElementById('debug-panel');
 const ctx = canvas.getContext('2d');
-canvas.width = GRID_WIDTH * SCALE;
+canvas.width = (GRID_WIDTH + 2 * SIDE_PAD) * SCALE;
 canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
 
 const clamp = (v, min = 0, max = 100) => Math.max(min, Math.min(max, v));
@@ -80,6 +92,14 @@ const GRUMPY_PHRASES = [
   'Du bist die Hauptfigur in niemandes Geschichte. Nicht mal in meiner.',
 ];
 const GRUMPY_CHANCE = 0.25;
+
+// Grundloses Bier-Idle-Event: rollt bei jedem Random-Sprech-Tick statt eines normalen Spruchs,
+// hinterlässt danach eine Dose als Litter am Boden (rein kosmetisch, nicht persistiert — Aufräumen
+// per Mülleimer/Besen ist ein eigener, späterer TODO-Punkt).
+const BEER_CHANCE = 0.15;
+const MAX_LITTER = 6;
+let drinkingBeer = false;
+const litter = []; // { el: HTMLElement, id: number }
 
 const DEFAULT_ACCESSORIES = { hat: false, glasses: false, scarf: false, sunglasses: false, crown: false };
 const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: { ...DEFAULT_ACCESSORIES } };
@@ -153,7 +173,7 @@ function setScale(newScale) {
   SCALE = newScale;
   SPRITE_W = GRID_WIDTH * SCALE;
   SPRITE_H = GRID_HEIGHT * SCALE;
-  canvas.width = GRID_WIDTH * SCALE;
+  canvas.width = (GRID_WIDTH + 2 * SIDE_PAD) * SCALE;
   canvas.height = (GRID_HEIGHT + TOP_PAD) * SCALE;
   floorTop = screenH - SPRITE_H;
   spriteLeft = clamp(spriteLeft, 0, screenW - SPRITE_W);
@@ -212,7 +232,15 @@ function framesForMode() {
   return FRAMES.idle;
 }
 
-function showBubble(text, duration = 2200) {
+// `minDuration` ist ein Mindestwert, keine feste Dauer: lange Sprüche (v.a. GRUMPY_PHRASES,
+// bis zu 81 Zeichen) wurden bei den bisherigen festen 1200-1500ms an manchen Aufrufstellen
+// weggeblendet, bevor man sie zu Ende lesen konnte. Lesezeit wird aus der Textlänge geschätzt
+// (~60ms/Zeichen + 900ms Grundzeit); die tatsächliche Anzeigedauer ist das Maximum aus dieser
+// Lesezeit und `minDuration`, gedeckelt bei 6500ms, damit auch der längste Spruch bequem lesbar
+// ist, ohne dass die Blase unbegrenzt hängen bleiben könnte.
+function showBubble(text, minDuration = 1500) {
+  const readTime = 900 + text.length * 60;
+  const duration = Math.min(6500, Math.max(minDuration, readTime));
   bubble.textContent = text;
   bubble.classList.remove('hidden');
   clearTimeout(bubbleTimer);
@@ -262,6 +290,17 @@ function syncAccessoryButtons() {
   });
 }
 
+// Jeder Kategorie-Knoten im Outfit-Baum zeigt das Icon des dort aktuell ausgerüsteten Items
+// (oder bleibt leer, wenn nichts ausgerüstet ist) — "die Auswahl slided durch" in den Knoten.
+function syncOutfitTree() {
+  Object.entries(catNodes).forEach(([category, node]) => {
+    const activeKey = Object.keys(ACCESSORY_DEFS).find(
+      (k) => ACCESSORY_DEFS[k].category === category && stats.accessories[k]
+    );
+    node.textContent = activeKey ? ACCESSORY_EMOJI[activeKey] : '';
+  });
+}
+
 async function loadPersistedStats() {
   const saved = await ipcRenderer.invoke('load-stats');
   if (!saved) return;
@@ -279,6 +318,7 @@ async function loadPersistedStats() {
   applyGrowth(false);
   applyLevel(false);
   syncAccessoryButtons();
+  syncOutfitTree();
 }
 
 function pickPhrase() {
@@ -288,10 +328,45 @@ function pickPhrase() {
   return IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)];
 }
 
+function spawnLitter(x, y) {
+  const el = document.createElement('div');
+  el.textContent = '🥫';
+  el.style.cssText = 'position:fixed;font-size:20px;pointer-events:none;transform:translate(-50%,-100%);z-index:1;';
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  document.body.appendChild(el);
+  litter.push({ el, id: Date.now() });
+  if (litter.length > MAX_LITTER) {
+    const oldest = litter.shift();
+    oldest.el.remove();
+  }
+}
+
+// Rein kosmetischer Idle-Gag: hält bei Auslösung kurz den "eat"-Frame (Mund offen, wie beim
+// Füttern) als Stand-in für "trinkt", zeigt 🍺 statt der sonstigen Kopf-Icons, wirft danach eine
+// Dose als Litter an der aktuellen Position ab. Keine Stat-Wirkung, wie die Grumpy-Sprüche.
+function triggerBeer() {
+  drinkingBeer = true;
+  temporaryMode('eat', 1800);
+  showBubble('Prost! 🍺', 1800);
+  sound.playFeed();
+  setTimeout(() => {
+    drinkingBeer = false;
+    spawnLitter(spriteLeft + SPRITE_W / 2, floorTop + SPRITE_H - 4);
+  }, 1800);
+}
+
+function maybeDrinkBeer() {
+  if (dragging || mode !== 'idle' || litter.length >= MAX_LITTER) return false;
+  if (Math.random() >= BEER_CHANCE) return false;
+  triggerBeer();
+  return true;
+}
+
 function scheduleRandomSpeech() {
   const delay = 15000 + Math.random() * 25000;
   setTimeout(() => {
-    if (!dragging) showBubble(pickPhrase());
+    if (!dragging && !maybeDrinkBeer()) showBubble(pickPhrase());
     scheduleRandomSpeech();
   }, delay);
 }
@@ -317,10 +392,17 @@ function scheduleNextBehavior() {
   }, delay);
 }
 
+// Wird für kurze Animationen genutzt (Füttern/Spielen/Bier-Gag), NICHT für den Wurf-Modus
+// selbst. Zwei Guards gegen "bleibt in der Luft stehen": (1) während die Physik aktiv läuft
+// (mode === 'fly') keine Animation starten, sie würde das Fallen einfrieren; (2) wenn beim
+// Ablauf des Timeouts inzwischen etwas anderes den Modus übernommen hat (z.B. ein Wurf, der
+// mitten in der Animation startet), diesen nicht überschreiben.
 function temporaryMode(newMode, duration) {
+  if (mode === 'fly') return;
   clearBehaviorTimer();
   mode = newMode;
   setTimeout(() => {
+    if (mode !== newMode) return;
     if (isNightTime()) {
       sleeping = true;
       mode = 'sleep';
@@ -402,16 +484,43 @@ function pointInRect(x, y, rect) {
 
 let panelOpen = false;
 let outfitOpen = false;
+let openBranch = null; // 'head' | 'eyes' | 'neck' | null — nur ein Ast gleichzeitig offen
+
+function closeBranches() {
+  openBranch = null;
+  Object.values(branches).forEach((b) => b.classList.remove('open'));
+}
+
 function closePanel() {
   panelOpen = false;
   panel.classList.remove('open');
   outfitOpen = false;
-  outfitPicker.classList.remove('open');
+  outfitTree.classList.remove('open');
+  closeBranches();
+  bubble.classList.remove('suppressed');
 }
 
 btnOutfit.addEventListener('click', () => {
   outfitOpen = !outfitOpen;
-  outfitPicker.classList.toggle('open', outfitOpen);
+  outfitTree.classList.toggle('open', outfitOpen);
+  if (!outfitOpen) closeBranches();
+  // Sprechblase sitzt rechts von Grumpy, der Baum wächst ebenfalls nach rechts —
+  // während er offen ist, würden sie sich sonst überlagern.
+  bubble.classList.toggle('suppressed', outfitOpen);
+});
+
+// Klick auf einen Kategorie-Knoten klappt dessen eigenen Item-Ast auf/zu (Akkordeon —
+// immer nur ein Ast gleichzeitig offen, wie bei den bisherigen Outfit-Kategorien).
+Object.entries(catNodes).forEach(([category, node]) => {
+  node.addEventListener('click', () => {
+    if (openBranch === category) {
+      closeBranches();
+    } else {
+      closeBranches();
+      openBranch = category;
+      branches[category].classList.add('open');
+    }
+  });
 });
 
 canvas.addEventListener('contextmenu', (e) => {
@@ -450,6 +559,7 @@ accessoryButtons.forEach((btn) => {
     });
     stats.accessories[key] = !wasOn;
     syncAccessoryButtons();
+    syncOutfitTree();
     saveStats();
   });
 });
@@ -465,11 +575,11 @@ document.addEventListener('mousemove', (e) => {
   if (!over && panelOpen) {
     over = pointInRect(e.clientX, e.clientY, panel.getBoundingClientRect());
   }
-  // Outfit-Picker separat prüfen: er kann über die feste #pet-panel-Box hinausragen
-  // (variable Anzahl Kategorien/Items), #pet-panel selbst großzügig genug zu machen
+  // Outfit-Baum separat prüfen: er kann über die feste #pet-panel-Box hinausragen
+  // (wächst nach rechts, Äste variabel hoch), #pet-panel selbst großzügig genug zu machen
   // wäre fragil und müsste bei jeder neuen Kategorie nachjustiert werden.
   if (!over && panelOpen && outfitOpen) {
-    over = pointInRect(e.clientX, e.clientY, outfitPicker.getBoundingClientRect());
+    over = pointInRect(e.clientX, e.clientY, outfitTree.getBoundingClientRect());
   }
   if (!over && debugPanelOpen) {
     over = pointInRect(e.clientX, e.clientY, debugPanel.getBoundingClientRect());
@@ -532,6 +642,7 @@ document.addEventListener('mouseup', (e) => {
     vx = 0;
     vy = 0;
   } else {
+    closePanel(); // sonst hängt das Radialmenü an der alten Position, während Grumpy wegfliegt
     const speed = Math.hypot(dragVX, dragVY);
     const capped = speed > MAX_THROW_SPEED ? MAX_THROW_SPEED / speed : 1;
     vx = dragVX * capped;
@@ -604,19 +715,21 @@ function render(timestamp) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const frames = framesForMode();
   const rows = frames[frameIndex % frames.length];
-  const originX = 0;
+  const originX = SIDE_PAD * SCALE;
   const originY = TOP_PAD * SCALE;
   drawFrame(ctx, rows, originX, originY, SCALE);
   drawAccessories(ctx, originX, originY, SCALE, stats.accessories);
   if (hearting) {
     drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '♥');
+  } else if (drinkingBeer) {
+    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '🍺');
   } else if (mode === 'sleep') {
     drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '💤', 0.8);
   } else if (isSick()) {
     drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '💧', 0.8);
   }
 
-  wrapper.style.left = `${spriteLeft}px`;
+  wrapper.style.left = `${spriteLeft - SIDE_PAD * SCALE}px`;
   wrapper.style.top = `${spriteTop - TOP_PAD * SCALE}px`;
   if (direction === -1) {
     canvas.style.transform = 'scaleX(-1)';
@@ -702,6 +815,7 @@ function debugLevelUp() {
 function debugToggleAccessory(key) {
   stats.accessories[key] = !stats.accessories[key];
   syncAccessoryButtons();
+  syncOutfitTree();
   saveStats();
 }
 
@@ -717,6 +831,8 @@ function debugReset() {
   updateStatBars();
   reportStatStatus();
   syncAccessoryButtons();
+  syncOutfitTree();
+  litter.splice(0).forEach((item) => item.el.remove());
   saveStats();
   showBubble('Debug-Reset!', 1500);
 }
@@ -736,6 +852,7 @@ function runDebugAction(action) {
   else if (action === 'toggle-scarf') debugToggleAccessory('scarf');
   else if (action === 'toggle-sunglasses') debugToggleAccessory('sunglasses');
   else if (action === 'toggle-crown') debugToggleAccessory('crown');
+  else if (action === 'beer') triggerBeer();
   else if (action === 'reset') debugReset();
 }
 

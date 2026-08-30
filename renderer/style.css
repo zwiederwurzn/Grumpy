@@ -86,7 +86,7 @@ html, body {
    pointer-events bleibt hier IMMER none: die Box überlappt Grumpys Canvas, und wenn
    sie selbst Klicks abfängt, kommt ein Rechtsklick auf Grumpy nie mehr beim Canvas an
    — das Menü ließe sich dann nicht mehr schließen. Nur die tatsächlich sichtbaren
-   Kinder (.radial-btn, #outfit-picker) bekommen ihr eigenes pointer-events:auto. */
+   Kinder (.radial-btn, #outfit-tree) bekommen ihr eigenes pointer-events:auto. */
 #pet-panel {
   position: absolute;
   left: 50%;
@@ -186,47 +186,103 @@ html, body {
 
 .radial-btn:active { box-shadow: 1px 1px 0 #101010; }
 
-/* Öffnet sich erst nach Klick auf #btn-outfit, statt alle Kostüm-Buttons sofort zu zeigen.
-   Positioniert als eigene Flyout-Box oberhalb/rechts vom Outfit-Button (jetzt NE) —
-   Outfit und Spielen haben die Plätze getauscht, damit das Flyout nicht in Richtung
-   Bildschirmrand/unten aufklappt und dort eher abgeschnitten würde. */
-#outfit-picker {
+/* Kostüm-Baum statt Flyout-Box: klappt sich nach Klick auf #btn-outfit (NE) nach RECHTS auf
+   (3 Kategorie-Knoten in fester Reihenfolge Kopf/Brille/Hals, verbunden über gestrichelte
+   Linien). Wächst bewusst nach rechts wie am Referenz-Mockup, statt wie das alte Outfit-Menü
+   nach links — dafür wird die Sprechblase (#bubble) während der Baum offen ist per
+   `.suppressed`-Klasse ausgeblendet (siehe pet.js), da sie sonst am selben Fleck kollidieren
+   würde. Jeder Kategorie-Knoten zeigt entweder das Icon des aktuell ausgerüsteten Items oder
+   bleibt leer; Klick klappt den eigenen Item-Ast dieser Kategorie auf (Akkordeon, siehe
+   pet.js closeBranches()). */
+#outfit-tree {
   position: absolute;
   left: 50%;
   top: 50%;
-  transform: translate(calc(-50% + 46px), calc(-50% - 82px));
+  /* Bewusst OHNE -50%-Selbstzentrierung: die Box wächst nach rechts (mehr Kategorien/offene
+     Äste ändern ihre Breite/Höhe), eine -50%-Eigenbreite würde die Ausrichtung zum Outfit-
+     Button dann bei jeder Größenänderung verschieben. Stattdessen fester Versatz relativ zur
+     Ring-Mitte: Outfit-Button (NE) sitzt bei (+49px, -49px) (.dir-ne), Kreise sind aber 36px
+     groß (32px + 2px Rand je Seite, kein box-sizing:border-box gesetzt) → Radius 18px, nicht
+     16. Button-Mitte damit auf Höhe -49px, rechte Kante bei +67px. Der Baum beginnt direkt mit
+     einem .h-connector (keine zusätzliche Lücke, die Linie IST der einheitliche 16px-Abstand,
+     genau wie zwischen den Kategorie-Knoten); oberste Kante auf Höhe der Button-Mitte minus
+     Knoten-Radius (align-items:flex-start): -49 - 18 = -67. */
+  transform: translate(67px, -67px);
   display: none;
-  flex-direction: column;
-  gap: 6px;
+  flex-direction: row;
   align-items: flex-start;
-  background: rgba(17, 20, 28, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-  padding: 8px;
   pointer-events: auto;
 }
 
-#outfit-picker.open {
+#outfit-tree.open {
   display: flex;
 }
 
-.outfit-category {
+.cat-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cat-node {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #101010;
+  box-shadow: 2px 2px 0 #101010;
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.outfit-cat-label {
-  flex-shrink: 0;
-  width: 32px;
-  font-family: 'Press Start 2P', system-ui, sans-serif;
-  font-size: 5px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: #ffffff;
-  text-shadow:
-    1px 0 0 #101010, -1px 0 0 #101010,
-    0 1px 0 #101010, 0 -1px 0 #101010;
+.cat-node:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #101010;
+}
+
+.cat-node:active {
+  transform: translate(0, 0);
+  box-shadow: 1px 1px 0 #101010;
+}
+
+/* Gleiche Linie wie #radial-ring (1px dashed, 25% weiß), damit Baum und Ring als ein Stil wirken.
+   margin-top:18px zentriert auf der tatsächlichen Kreishöhe von 36px (32px + 2px Rand je Seite),
+   nicht auf den deklarierten 32px. */
+.h-connector {
+  width: 16px;
+  height: 0;
+  margin-top: 18px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+.tree-branch {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tree-branch.open {
+  display: flex;
+}
+
+.tree-branch.open::before {
+  content: '';
+  display: block;
+  width: 0;
+  height: 8px;
+  border-left: 1px dashed rgba(255, 255, 255, 0.25);
+  margin-bottom: 2px;
+}
+
+#bubble.suppressed {
+  opacity: 0 !important;
+  pointer-events: none;
 }
 
 /* Gleiche NES-Sprache wie #bubble: harter Rand + harter Versatz-Schatten statt

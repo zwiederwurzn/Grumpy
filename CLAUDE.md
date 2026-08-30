@@ -20,3 +20,6 @@ Alle offenen Aufgaben und die Historie der Umsetzungen liegen in `docs/`:
    Doku-Updates gehören mit in denselben Commit wie die Code-Änderung, nicht separat.
 
 Vor Beginn neuer Arbeit zuerst `docs/TODO.md` prüfen, um laufenden/offenen Kontext nicht zu verlieren.
+
+**Mockups:** Visuelle Mockups (UI-Entwürfe, Pixel-Art-Varianten etc.) immer als Artifact
+erstellen, nicht über den Visual-Companion-Browser-Server.

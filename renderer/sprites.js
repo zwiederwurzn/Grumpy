@@ -6,9 +6,10 @@ const COLORS = {
   O: '#ffcb47', // Körper
   S: '#f0a93c', // Körper-Schatten (unten)
   K: '#2b1d0e', // Pupille
-  P: '#ff9fb0', // Wangen
+  P: '#ffcb47', // Wangen | alter Wert #ff9fb0
   M: '#7a3b1e', // offener Mund
   C: '#c0392b', // Schal
+  H: '#e35c94', // Kronen-Edelstein (Pink)
 };
 
 const BODY_ROWS = [
@@ -34,9 +35,10 @@ const FEET_B = '..BB....BB..';
 const NO_CHEEKS_ROW = 'BOOOOOOOOOOB';
 
 // Kostüm-Overlays: eigene kleine Pixel-Rows, die zusätzlich zum Frame gezeichnet werden.
-// Alle Rows sind bewusst 12 Zeichen breit, exakt wie BODY_ROWS (nicht GRID_WIDTH=13,
-// das schon vorher nicht zur tatsächlichen Sprite-Breite passte) — sonst sitzen sie
-// leicht schief zum eigentlichen Körper.
+// Rows sind i.d.R. 12 Zeichen breit wie BODY_ROWS (nicht GRID_WIDTH=13, das schon vorher
+// nicht zur tatsächlichen Sprite-Breite passte) — Ausnahme CROWN_ROWS, s.u. Ist eine Row
+// breiter/schmaler als der Körper, gleicht ihr *_X_OFFSET (in drawAccessories()) das per
+// horizontalem Versatz aus, damit sie trotzdem zentriert sitzt.
 // HAT_ROWS/CROWN_ROWS sitzen direkt über Zeile 0 (Kopf), GLASSES_ROW/SUNGLASSES_ROW
 // überdecken Zeile 4 (Augen), SCARF_ROWS überdeckt Zeile 7 (Mundbereich) + eine
 // hängende Spitze in Zeile 8.
@@ -52,10 +54,21 @@ const SCARF_ROWS = [
 // Breiteres, durchgehendes Visier statt zweier Einzelgläser — dadurch von der
 // normalen Brille klar unterscheidbar, nicht nur über die (gleiche) Farbe.
 const SUNGLASSES_ROW = '.BBBBBBBBBB.';
+// 16 statt 12 Zeichen breit (erster Schritt Richtung eines detaillierteren Referenz-Designs:
+// 3 sichtbare Zacken-Cluster + Karo-Edelstein-Band + zweifarbiges Gold), deshalb per
+// CROWN_X_OFFSET um 2 Spalten nach links zentriert (s. drawAccessories()). Bewusst noch der
+// warme Sprite-Umriss (B) statt reinem Schwarz aus der Vorlage, für denselben Look wie der
+// Rest des Sprites — im Editor leicht auf eine eigene Farbe umstellbar, falls gewünscht.
 const CROWN_ROWS = [
-  '....B.B.B...',
-  '..OOOOOOOO..',
+  '.......OO.......',
+  '.....O.OO.O.....',
+  '.O.H.OOOOOO.H.O.',
+  'BOHOHOHOOHOHOHOB',
+  'BOHOOOOOOOOOOHOB',
+  'BSSSSSSSSSSSSSSB',
+  'BBBBBBBBBBBBBBBB',
 ];
+const CROWN_X_OFFSET = -2;
 
 function buildFrame({ blink = false, eating = false, feet = 'A', sad = false } = {}) {
   const rows = BODY_ROWS.slice();
@@ -98,12 +111,12 @@ function drawIcon(ctx, originX, originY, scale, tick, symbol, xFrac = 0.5) {
   ctx.fillText(symbol, originX + GRID_WIDTH * scale * xFrac, originY - scale * 0.4 + bob);
 }
 
-function drawPixelRow(ctx, row, originX, y, scale) {
+function drawPixelRow(ctx, row, originX, y, scale, xOffset = 0) {
   for (let x = 0; x < row.length; x++) {
     const key = row[x];
     if (key === '.') continue;
     ctx.fillStyle = COLORS[key] || '#000000';
-    ctx.fillRect(originX + x * scale, y, scale, scale);
+    ctx.fillRect(originX + (x + xOffset) * scale, y, scale, scale);
   }
 }
 
@@ -113,13 +126,15 @@ function drawPixelRow(ctx, row, originX, y, scale) {
 // jeweils dieselbe Kopf-/Augen-Zeile, das zuletzt Gezeichnete gewinnt.
 function drawAccessories(ctx, originX, originY, scale, { hat, glasses, scarf, sunglasses, crown } = {}) {
   if (hat) {
+    // Unterste Zeile bewusst 3 Reihen tiefer als "genau über dem Kopf" (- 3), damit sie die
+    // schmale Kopfspitze (Zeile 0) überdeckt statt nur darüber zu schweben.
     HAT_ROWS.forEach((row, i) => {
-      drawPixelRow(ctx, row, originX, originY - (HAT_ROWS.length - i) * scale, scale);
+      drawPixelRow(ctx, row, originX, originY - (HAT_ROWS.length - i - 3) * scale, scale);
     });
   }
   if (crown) {
     CROWN_ROWS.forEach((row, i) => {
-      drawPixelRow(ctx, row, originX, originY - (CROWN_ROWS.length - i) * scale, scale);
+      drawPixelRow(ctx, row, originX, originY - (CROWN_ROWS.length - i - 3) * scale, scale, CROWN_X_OFFSET);
     });
   }
   if (glasses) {
