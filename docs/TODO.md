@@ -3,7 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Zufällige Mini-Events beim Idle (nur zum Beobachten, kein Klick-Minispiel — das kam beim letzten Anlauf nicht gut an)
 - [ ] Mehrstufige Streichel-/Spiel-Kombos statt Einzelklick
 - [ ] Farbvarianten pro Kostüm statt nur 1 Design je Slot
 - [ ] Wenn ich ihn rumwerfe Blinzelt er danach 5x. Blinzeln soll nur random auftreten und eher selten
@@ -36,6 +35,8 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Zufällige Idle-Mini-Events (Niesen/Tanzpause/Nachdenklicher Moment/Dosen-Check), rein zum
+      Beobachten, kein Klick-Minispiel (`renderer/pet.js`, `docs/STATS.md`)
 - [x] Reaktion auf System-Events (Uhrzeit/CPU-Last/Wetter) — rein kosmetische Zusatz-Sprüche,
       Wetter über Open-Meteo + IP-Standortschätzung, CPU-Last über Node `os.cpus()`
       (`renderer/pet.js`, `docs/STATS.md`)

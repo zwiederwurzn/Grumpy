@@ -602,10 +602,46 @@ function cureIllness() {
   saveStats();
 }
 
+// Zufällige Idle-Mini-Events: reine Beobachtungs-Momente ohne Klick-Interaktion (das frühere
+// Klick-Minispiel kam nicht gut an, s. CHANGELOG) — jede Vignette nutzt nur bestehende Bausteine
+// (temporaryMode/showBubble/sound), keine neue Pixel-Art, keine Stat-Wirkung.
+const IDLE_EVENT_CHANCE = 0.12;
+
+function triggerSneeze() {
+  temporaryMode('eat', 500);
+  showBubble('*HATSCHI!*', 1200);
+  sound.playBounce();
+}
+
+function triggerDance() {
+  showHearts(1600);
+  temporaryMode('held', 1600);
+  showBubble('Tanzpause! 🎶', 1600);
+  sound.playPlay();
+}
+
+function triggerExistentialPause() {
+  temporaryMode('held', 1400);
+  showBubble('Was mach ich hier eigentlich?', 2200);
+}
+
+function triggerLitterCheck() {
+  showBubble('Sieht aus wie nach einer Party hier.', 2200);
+}
+
+function maybeIdleEvent() {
+  if (dragging || mode !== 'idle') return false;
+  if (Math.random() >= IDLE_EVENT_CHANCE) return false;
+  const events = [triggerSneeze, triggerDance, triggerExistentialPause];
+  if (litterCans.length > 0) events.push(triggerLitterCheck);
+  events[Math.floor(Math.random() * events.length)]();
+  return true;
+}
+
 function scheduleRandomSpeech() {
   const delay = 15000 + Math.random() * 25000;
   setTimeout(() => {
-    if (!dragging && !maybeDrinkBeer() && !maybeGetIll()) showBubble(pickPhrase());
+    if (!dragging && !maybeDrinkBeer() && !maybeGetIll() && !maybeIdleEvent()) showBubble(pickPhrase());
     scheduleRandomSpeech();
   }, delay);
 }
@@ -1164,6 +1200,12 @@ function runDebugAction(action) {
   else if (action === 'toggle-ill') debugToggleIllness();
   else if (action === 'sysinfo') {
     showBubble(`Wetter: ${currentWeather || '?'} · CPU: ${Math.round(cpuLoad * 100)}% · Std: ${new Date().getHours()}`, 4000);
+  }
+  else if (action === 'idle-event') {
+    // Bypasst absichtlich die mode==='idle'-Sperre, damit sich die Vignette zu Testzwecken
+    // jederzeit auslösen lässt.
+    const events = [triggerSneeze, triggerDance, triggerExistentialPause, triggerLitterCheck];
+    events[Math.floor(Math.random() * events.length)]();
   }
   else if (action === 'reset') debugReset();
 }

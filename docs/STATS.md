@@ -132,6 +132,22 @@ Persönlichkeit — die greift nur, wenn kein akuter Notfall vorliegt. Rein aus 
 Stat-Durchschnitt abgeleitet, kein eigener persistenter Zustand — ändert sich also unmittelbar
 mit der Pflege, nicht einmalig fixiert.
 
+## Idle-Mini-Events
+
+Reine Beobachtungs-Momente ohne Klick-Interaktion (das frühere Klick-Minispiel kam nicht gut an,
+s. CHANGELOG) — rollen bei jedem Random-Sprech-Tick wie Bier-Gag/Krankheit/System-Sprüche
+(`IDLE_EVENT_CHANCE = 0.12`, `maybeIdleEvent()`), nur wenn `mode === 'idle'`. Jede Vignette nutzt
+nur bestehende Bausteine (`temporaryMode`/`showBubble`/Sound), keine neue Pixel-Art, keine
+Stat-Wirkung:
+
+- **Niesen** (`triggerSneeze`): kurzer `eat`-Frame + "*HATSCHI!*"
+- **Tanzpause** (`triggerDance`): Herzen + `held`-Frame + Spruch
+- **Nachdenklicher Moment** (`triggerExistentialPause`): `held`-Frame + Spruch
+- **Dosen-Check** (`triggerLitterCheck`): nur im Pool, wenn gerade Dosen herumliegen
+
+Debug-Button "Idle-Event" löst eine zufällige Vignette sofort aus (bypasst die
+`mode === 'idle'`-Sperre, zu Testzwecken).
+
 ## System-Events (Uhrzeit/CPU-Last/Wetter)
 
 Rein kosmetische Zusatz-Sprüche, kein Eingriff in Stats/Mechanik. Fließen in `pickPhrase()` als

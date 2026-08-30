@@ -2,6 +2,19 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (17)
+
+**Zufällige Idle-Mini-Events, nur zum Beobachten** (`renderer/pet.js`, `docs/STATS.md`)
+- Vier kleine Vignetten (`triggerSneeze`/`triggerDance`/`triggerExistentialPause`/
+  `triggerLitterCheck`), rollen bei jedem Random-Sprech-Tick wie Bier-Gag/Krankheit
+  (`IDLE_EVENT_CHANCE = 0.12`, `maybeIdleEvent()`), nur wenn `mode === 'idle'`. Bewusst **kein**
+  Klick-Minispiel — das kam beim letzten Anlauf nicht gut an (s. ältere Einträge). Reine
+  Beobachtungs-Momente aus bestehenden Bausteinen (`temporaryMode`/`showBubble`/Sound), keine
+  neue Pixel-Art, keine Stat-Wirkung.
+- `triggerLitterCheck` ist nur im Auswahl-Pool, wenn gerade Dosen herumliegen — reagiert also auf
+  den aktuellen Spielzustand statt rein zufällig zu sein.
+- Neuer Debug-Button "Idle-Event" für sofortiges Testen.
+
 ## 2026-08-30 (16)
 
 **Reaktion auf System-Events: Uhrzeit, CPU-Last, Wetter** (`renderer/pet.js`, `docs/STATS.md`)
