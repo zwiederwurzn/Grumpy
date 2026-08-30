@@ -29,7 +29,7 @@ Das Tempo ist bewusst schnell gewählt (Minuten statt Stunden/Tage) — passt zu
 | Aktion | Hunger | Laune | Energie | Sauberkeit | Sonstiges |
 |---|---|---|---|---|---|
 | Füttern (🍖) | +30 | – | – | – | `mode = 'eat'` für 1,8s |
-| Streicheln (❤️) | – | +15 | – | – | Herzen, `mode` unverändert |
+| Streicheln (❤️) | – | bis zu +16 | – | – | kein Klick mehr — echtes Drüberstreichen, s. eigener Abschnitt unten |
 | Spielen (🎮) | – | +25 | −15 | – | Herzen, `mode = 'held'` für 1,2s |
 | Waschen (🧼) | – | – | – | +30 | `mode = 'held'` für 1,2s |
 | Dose aufräumen (draufklicken) | – | – | – | +5 | Dose verschwindet, nur liegende (nicht fliegende) Dosen |
@@ -37,6 +37,23 @@ Das Tempo ist bewusst schnell gewählt (Minuten statt Stunden/Tage) — passt zu
 | Werfen (kräftig, `speed > 300`) | – | – | – | – | nur Sound/Sprechblase, keine Stat-Wirkung |
 
 Alle Werte sind auf 0–100 geclamped (`clamp()`), können also nicht über-/unterlaufen.
+
+## Streicheln: Drüberstreichen statt Klick
+
+Klick auf "Streicheln" gibt keine Instant-Belohnung mehr, sondern versetzt Grumpy in einen
+Petting-Mode (`startPetting()`): Hand-Cursor über dem Canvas (eigene `.petting`-Klasse in
+`style.css`, bewusst anders als der grab/grabbing-Cursor fürs Werfen). Erst tatsächliches
+Ziehen der Maus über ihn zählt — je `STROKE_UNIT_PX = 18` px zurückgelegter Mausbewegung eine
+"Streichel-Einheit" (`applyPetStroke()`), bis zu `MAX_PET_STROKES = 8` × `PET_STROKE_MOOD = 2`
+= 16 Laune gesamt (leicht mehr als die alte feste Belohnung von 15). Session endet bei Loslassen
+der Maus oder nach 10s Inaktivität ohne Streicheln (Sicherheitsnetz gegen hängenbleibenden
+Petting-Mode). Bewusst getrennt vom Wurf-Drag-System (`dragging`/`dragStart` usw.) — beide nutzen
+mousedown/mousemove/mouseup auf demselben Canvas, `pettingMode`/`stroking` verzweigen VOR der
+jeweils anderen Logik.
+
+"Spielen" bleibt bewusst die alte Instant-Klick-Aktion — nur Streicheln wurde umgebaut, wie
+angefragt (Spiel-Kombos waren zwar im ursprünglichen TODO-Punkt mit genannt, aber nicht Teil der
+konkretisierten Anforderung).
 
 ## Kranker Zustand
 

@@ -37,6 +37,14 @@ html, body {
   cursor: grabbing;
 }
 
+/* Petting-Mode (s. startPetting() in pet.js): eigener Hand-Cursor, bewusst anders als der
+   grab/grabbing-Cursor fürs Werfen, damit klar ist, dass man gerade streichelt statt wirft.
+   Inline-SVG-Emoji als Cursor statt einer neuen Bilddatei — Cursor ist UI-Chrome, keine
+   Spielgrafik, die "keine Emojis"-Regel in CLAUDE.md gilt dafür nicht. */
+#pet-canvas.petting {
+  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28"><text y="22" font-size="24">✋</text></svg>') 14 14, pointer;
+}
+
 #bubble {
   position: absolute;
   left: 100%;

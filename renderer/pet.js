@@ -313,6 +313,17 @@ let mode = 'idle'; // idle | walk | eat | held | fly | sleep
 let frameIndex = 0;
 let lastFrameSwitch = 0;
 let hearting = false;
+// Streicheln per Drüberstreichen statt Klick (s. startPetting()): eigener Interaktionsmodus,
+// bewusst getrennt von dragging/dragStart usw. (die steuern weiterhin nur das Werfen).
+let pettingMode = false;
+let pettingTimeout = null;
+let stroking = false;
+let strokeLastX = 0;
+let strokeAccum = 0;
+let petStrokeCount = 0;
+const STROKE_UNIT_PX = 18; // Mausbewegung in px pro gezählter Streichel-Einheit
+const MAX_PET_STROKES = 8;
+const PET_STROKE_MOOD = 2; // pro Einheit, bis zu MAX_PET_STROKES * PET_STROKE_MOOD = 16 gesamt
 let dragging = false;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
@@ -722,24 +733,51 @@ function play() {
   saveStats();
 }
 
-function petAction() {
+// Streicheln ist kein Einzelklick mehr, sondern ein echtes Drüberstreichen: Klick auf den
+// Button versetzt Grumpy in "Petting-Mode" (Hand-Cursor über dem Canvas), erst das tatsächliche
+// Ziehen der Maus über ihn (mousedown/mousemove/mouseup unten) gibt schrittweise Belohnung —
+// s. applyPetStroke()/endPetting(). Ersetzt die alte Instant-Belohnung von petAction().
+function startPetting() {
   const trait = getMoodTrait();
   // "Durchgehend beleidigt": lässt sich manchmal gar nicht streicheln, statt nur weniger
   // Wirkung zu geben — passt besser zum Schmollen als eine rein reduzierte Zahl.
   if (trait === 'angry' && Math.random() < 0.4) {
     showBubble(ANGRY_PHRASES[Math.floor(Math.random() * ANGRY_PHRASES.length)]);
-    updateStatBars();
-    reportStatStatus();
-    saveStats();
     return;
   }
-  stats.mood = clamp(stats.mood + Math.round(15 * moodBonus(trait)));
-  showHearts(1400);
-  showBubble('❤');
-  sound.playPet();
+  pettingMode = true;
+  petStrokeCount = 0;
+  canvas.classList.add('petting');
+  showBubble('Streichel mich!', 2000);
+  // Sicherheitsnetz: falls nie tatsächlich gestrichelt wird, Petting-Mode nicht auf ewig aktiv
+  // lassen (Hand-Cursor würde sonst dauerhaft hängen bleiben).
+  clearTimeout(pettingTimeout);
+  pettingTimeout = setTimeout(() => {
+    if (pettingMode && !stroking) endPetting();
+  }, 10000);
+}
+
+function applyPetStroke() {
+  petStrokeCount++;
+  const trait = getMoodTrait();
+  stats.mood = clamp(stats.mood + Math.round(PET_STROKE_MOOD * moodBonus(trait)));
+  showHearts(500);
+  if (petStrokeCount === 1) sound.playPet();
   updateStatBars();
   reportStatStatus();
   saveStats();
+  if (petStrokeCount >= MAX_PET_STROKES) {
+    showBubble('Mehr geht grad nicht. ❤', 1500);
+  }
+}
+
+function endPetting() {
+  clearTimeout(pettingTimeout);
+  pettingMode = false;
+  canvas.classList.remove('petting');
+  if (petStrokeCount === 0) {
+    showBubble('Na los, streichel mich richtig!', 1500);
+  }
 }
 
 function wash() {
@@ -846,7 +884,7 @@ btnPlay.addEventListener('click', () => {
   closePanel();
 });
 btnPet.addEventListener('click', () => {
-  petAction();
+  startPetting();
   closePanel();
 });
 btnWash.addEventListener('click', () => {
@@ -921,6 +959,12 @@ document.addEventListener('click', (e) => {
 
 canvas.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
+  if (pettingMode) {
+    stroking = true;
+    strokeLastX = e.clientX;
+    strokeAccum = 0;
+    return;
+  }
   dragging = true;
   clearBehaviorTimer();
   mode = 'held';
@@ -936,6 +980,15 @@ canvas.addEventListener('mousedown', (e) => {
 });
 
 document.addEventListener('mousemove', (e) => {
+  if (stroking) {
+    strokeAccum += Math.abs(e.clientX - strokeLastX);
+    strokeLastX = e.clientX;
+    while (strokeAccum >= STROKE_UNIT_PX && petStrokeCount < MAX_PET_STROKES) {
+      strokeAccum -= STROKE_UNIT_PX;
+      applyPetStroke();
+    }
+    return;
+  }
   if (!dragging) return;
   spriteLeft = clamp(e.clientX - dragOffsetX, 0, screenW - SPRITE_W);
   spriteTop = clamp(e.clientY - dragOffsetY, 0, floorTop);
@@ -955,6 +1008,11 @@ document.addEventListener('mousemove', (e) => {
 });
 
 document.addEventListener('mouseup', (e) => {
+  if (stroking) {
+    stroking = false;
+    endPetting();
+    return;
+  }
   if (!dragging) return;
   dragging = false;
   canvas.classList.remove('dragging');
@@ -1159,6 +1217,17 @@ function debugToggleIllness() {
   saveStats();
 }
 
+// Simuliert eine volle Streichel-Session, statt nur den Petting-Mode zu starten — im
+// Debug-Panel soll ein Klick sofort die komplette Wirkung zeigen, wie bei den anderen Buttons,
+// nicht erst ein echtes Drüberstreichen verlangen.
+function debugFullPet() {
+  startPetting();
+  if (!pettingMode) return; // z.B. der Angry-Fehlschlag-Fall, startPetting() hat schon reagiert
+  for (let i = 0; i < MAX_PET_STROKES; i++) applyPetStroke();
+  pettingMode = false;
+  canvas.classList.remove('petting');
+}
+
 function debugReset() {
   stats.hunger = 80;
   stats.mood = 80;
@@ -1183,7 +1252,7 @@ function debugReset() {
 function runDebugAction(action) {
   if (action === 'feed') feed();
   else if (action === 'play') play();
-  else if (action === 'pet') petAction();
+  else if (action === 'pet') debugFullPet();
   else if (action === 'wash') wash();
   else if (action === 'throw') debugThrow();
   else if (action === 'sick') debugSetStats(10, 10, stats.energy, 10);

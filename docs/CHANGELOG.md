@@ -2,6 +2,28 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (18)
+
+**Streicheln: echtes Drüberstreichen statt Instant-Klick** (`renderer/pet.js`, `renderer/style.css`,
+`docs/STATS.md`)
+- Ersetzt die feste +15-Instant-Belohnung durch einen Petting-Mode: Klick auf "Streicheln"
+  (`startPetting()`) zeigt einen eigenen Hand-Cursor über dem Canvas (`.petting`-Klasse, Inline-
+  SVG-Emoji als Cursor — Cursor ist UI-Chrome, keine Spielgrafik, die "keine Emojis"-Regel gilt
+  dafür nicht), erst tatsächliches Ziehen der Maus über ihn gibt Belohnung.
+- Je `STROKE_UNIT_PX = 18` px Mausbewegung eine "Streichel-Einheit" (`applyPetStroke()`), bis zu
+  `MAX_PET_STROKES = 8` × `PET_STROKE_MOOD = 2` = 16 Laune gesamt (statt vorher fest 15).
+  Angry-Fehlschlag-Chance (s. Persönlichkeit) bleibt erhalten, greift jetzt beim Start der Session.
+- **Bewusst getrennt vom Wurf-Drag-System**: `pettingMode`/`stroking` sind eigene Flags, die in
+  `mousedown`/`mousemove`/`mouseup` auf demselben Canvas VOR der bestehenden
+  `dragging`/`dragStart`-Logik verzweigen — beide Interaktionen nutzen dieselben drei Events, aber
+  nie gleichzeitig.
+- Sicherheitsnetz: Session endet automatisch nach 10s ohne tatsächliches Streicheln, damit der
+  Hand-Cursor nicht dauerhaft hängen bleibt, falls man den Button klickt und dann wegklickt.
+- Debug-Button "Streicheln" simuliert jetzt eine volle Session (`debugFullPet()`) statt nur den
+  Modus zu starten, damit er wie die anderen Debug-Buttons sofort die komplette Wirkung zeigt.
+- "Spielen" bleibt bewusst unverändert (Instant-Klick) — nur Streicheln war Teil der
+  konkretisierten Anforderung, nicht beide wie im ursprünglichen TODO-Punkt vage angedeutet.
+
 ## 2026-08-30 (17)
 
 **Zufällige Idle-Mini-Events, nur zum Beobachten** (`renderer/pet.js`, `docs/STATS.md`)
