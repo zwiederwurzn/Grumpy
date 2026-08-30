@@ -2,6 +2,23 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (14)
+
+**Persönlichkeit aus dem Pflegeverhalten: Happy/Normal/Angry** (`renderer/pet.js`, `docs/STATS.md`)
+- `getMoodTrait()` leitet die aktuelle Stimmungslage aus demselben Pflege-Durchschnitt ab, den es
+  schon fürs Wachstum gibt ((Hunger+Laune+Energie+Sauberkeit)/4) — kein neuer Zähler, reiner
+  Snapshot des aktuellen Zustands, kein persistenter/einmalig fixierter Wert. Ø ≥ 70 → Happy,
+  Ø < 30 → Angry, dazwischen → Normal (bisheriges mürrisches Standardverhalten, unverändert).
+- Neue Phrasen-Pools `HAPPY_PHRASES` (warm) und `ANGRY_PHRASES` (schmollend), in `pickPhrase()`
+  nach den bestehenden Hungrig-/Traurig-Prioritäten eingehängt — Notfall-Sprüche gehen weiterhin vor.
+- **Auch Mechanik, nicht nur Text** (explizit gewünscht): `moodBonus()` skaliert die Laune-Wirkung
+  von `play()`/`petAction()` — Happy ×1,2, Angry ×0,6. Zusätzlich schlägt Streicheln im
+  Angry-Zustand mit 40 % Chance komplett fehl (Spruch aus `ANGRY_PHRASES` statt Herzen) — "geht
+  durchgehend beleidigt", nicht nur reduzierte Zahlen.
+- Kein neuer visueller Zustand (Sprite unverändert), bewusst nur Text + die zwei Mechanik-Effekte.
+- Bestehende Debug-Buttons "Kritisch"/"Voll" lösen die neuen Extreme bereits nebenbei aus (Voll →
+  Ø 100 → Happy; Kritisch → Ø ~27 → Angry), kein neuer Debug-Button nötig.
+
 ## 2026-08-30 (13)
 
 **Sauberkeit als 4. Stat, verknüpft mit dem Dosen-Litter** (`renderer/index.html`,

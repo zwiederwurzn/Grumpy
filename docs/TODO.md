@@ -3,7 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Persönlichkeit/Traits, die sich aus dem Pflegeverhalten entwickeln (z.B. viel Spielen → verspielter Charakter mit eigenen Reaktionen)
 - [ ] Krankheits-Events aktiv heilen (Medizin geben) statt nur passiver Sick-State
 - [ ] Reaktion auf System-Events (Uhrzeit/Wetter/CPU-Last)
 - [ ] Zufällige Mini-Events beim Idle (nur zum Beobachten, kein Klick-Minispiel — das kam beim letzten Anlauf nicht gut an)
@@ -39,6 +38,9 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Persönlichkeit Happy/Normal/Angry aus dem Pflege-Durchschnitt (`getMoodTrait()`) — eigene
+      Sprüche je Zustand + Mechanik-Wirkung (Laune-Bonus/-Malus bei Spielen/Streicheln, Streicheln
+      kann im Angry-Zustand fehlschlagen) (`renderer/pet.js`, `docs/STATS.md`)
 - [x] Sauberkeit als 4. Stat, eng mit dem Dosen-Litter verknüpft (mehr Dosen = schnellerer
       Verfall), neue "Waschen"-Aktion (5. Radialmenü-Button, Süd-Position), Dosen per Klick
       aufräumbar (+5 Sauberkeit) — `docs/STATS.md` entsprechend aktualisiert

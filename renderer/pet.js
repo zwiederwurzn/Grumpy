@@ -96,6 +96,34 @@ const GRUMPY_PHRASES = [
 ];
 const GRUMPY_CHANCE = 0.25;
 
+// Persönlichkeit aus dem Pflege-Durchschnitt (s. getMoodTrait()) — bei durchgehend guter Pflege
+// wird Grumpy ausnahmsweise warm, bei durchgehender Vernachlässigung schmollt er.
+const HAPPY_PHRASES = [
+  'Heute ist gar nicht so übel.',
+  'Ich glaub, ich mag dich doch ein bisschen.',
+  'Das war... eigentlich ganz schön.',
+  'Lass uns das öfter machen.',
+  'Ich fühl mich richtig gut gerade.',
+  'Du machst das gar nicht so schlecht.',
+];
+const ANGRY_PHRASES = [
+  'Rede nicht mit mir.',
+  'Ich bin sauer. Frag nicht, warum.',
+  'Geh weg.',
+  'Ich erinnere mich an ALLES, was du falsch gemacht hast.',
+  'Beleidigt-Modus: aktiv.',
+  'Vielleicht später. Vielleicht nie.',
+];
+
+// Pflege-Durchschnitt bestimmt die aktuelle Stimmungslage, dieselbe Formel wie das "gute
+// Pflege"-Kriterium fürs Wachstum (>= 50 dort), nur mit eigenen Schwellen für die Extreme.
+function getMoodTrait() {
+  const avg = (stats.hunger + stats.mood + stats.energy + stats.hygiene) / 4;
+  if (avg >= 70) return 'happy';
+  if (avg < 30) return 'angry';
+  return 'normal';
+}
+
 // Grundloses Softdrink-Idle-Event: rollt bei jedem Random-Sprech-Tick statt eines normalen
 // Spruchs, wirft danach die Dose weg statt sie nur abzulegen — sie fliegt mit Drehung durch
 // die Luft und bleibt liegen, wo immer sie landet (auch seitlich), rein kosmetisch, nicht
@@ -417,6 +445,9 @@ async function loadPersistedStats() {
 function pickPhrase() {
   if (stats.hunger < 25) return HUNGRY_PHRASES[Math.floor(Math.random() * HUNGRY_PHRASES.length)];
   if (stats.mood < 25) return SAD_PHRASES[Math.floor(Math.random() * SAD_PHRASES.length)];
+  const trait = getMoodTrait();
+  if (trait === 'happy') return HAPPY_PHRASES[Math.floor(Math.random() * HAPPY_PHRASES.length)];
+  if (trait === 'angry') return ANGRY_PHRASES[Math.floor(Math.random() * ANGRY_PHRASES.length)];
   if (Math.random() < GRUMPY_CHANCE) return GRUMPY_PHRASES[Math.floor(Math.random() * GRUMPY_PHRASES.length)];
   return IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)];
 }
@@ -505,8 +536,18 @@ function feed() {
   saveStats();
 }
 
+// Happy gibt etwas mehr Laune bei Spielen/Streicheln, Angry weniger — Persönlichkeit aus dem
+// Pflege-Durchschnitt (s. getMoodTrait()), soll sich also auch mechanisch bemerkbar machen,
+// nicht nur über die Sprüche.
+function moodBonus(trait) {
+  if (trait === 'happy') return 1.2;
+  if (trait === 'angry') return 0.6;
+  return 1;
+}
+
 function play() {
-  stats.mood = clamp(stats.mood + 25);
+  const trait = getMoodTrait();
+  stats.mood = clamp(stats.mood + Math.round(25 * moodBonus(trait)));
   stats.energy = clamp(stats.energy - 15);
   showHearts(1500);
   temporaryMode('held', 1200);
@@ -518,7 +559,17 @@ function play() {
 }
 
 function petAction() {
-  stats.mood = clamp(stats.mood + 15);
+  const trait = getMoodTrait();
+  // "Durchgehend beleidigt": lässt sich manchmal gar nicht streicheln, statt nur weniger
+  // Wirkung zu geben — passt besser zum Schmollen als eine rein reduzierte Zahl.
+  if (trait === 'angry' && Math.random() < 0.4) {
+    showBubble(ANGRY_PHRASES[Math.floor(Math.random() * ANGRY_PHRASES.length)]);
+    updateStatBars();
+    reportStatStatus();
+    saveStats();
+    return;
+  }
+  stats.mood = clamp(stats.mood + Math.round(15 * moodBonus(trait)));
   showHearts(1400);
   showBubble('❤');
   sound.playPet();

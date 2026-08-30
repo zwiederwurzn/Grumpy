@@ -109,8 +109,25 @@ Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
 - **Schlaf**: 23–7 Uhr lokale Zeit schläft Grumpy automatisch (`isNightTime()`), unabhängig von den
   Stats. Stats verfallen in dieser Zeit trotzdem normal weiter (der Verfall-Timer läuft immer).
 - **Grundlose Sprüche**: 25 % Chance (`GRUMPY_CHANCE`) beim normalen Idle-Spruch auf einen Seitenhieb
-  aus `GRUMPY_PHRASES` statt der neutralen `IDLE_PHRASES` — nur wenn Grumpy weder hungrig (< 25)
-  noch traurig (< 25) ist, also nicht mit den Not-Sprüchen konkurriert.
+  aus `GRUMPY_PHRASES` statt der neutralen `IDLE_PHRASES` — nur im "normal"-Persönlichkeits-Zustand
+  (s.u.) und wenn Grumpy weder hungrig (< 25) noch traurig (< 25) ist, also nicht mit den
+  Not-Sprüchen konkurriert.
+
+## Persönlichkeit (`getMoodTrait()`)
+
+Aus demselben Pflege-Durchschnitt wie beim Wachstum ((Hunger+Laune+Energie+Sauberkeit)/4), eigene
+Schwellen für die Extreme:
+
+| Trait | Bedingung | Sprüche | Mechanik |
+|---|---|---|---|
+| Happy | Ø ≥ 70 | `HAPPY_PHRASES` | Spielen/Streicheln geben ×1,2 Laune |
+| Normal | dazwischen | `GRUMPY_PHRASES`/`IDLE_PHRASES` (bisheriges Verhalten, unverändert) | keine |
+| Angry | Ø < 30 | `ANGRY_PHRASES` | Spielen/Streicheln geben ×0,6 Laune; Streicheln schlägt zusätzlich mit 40 % Chance komplett fehl (Spruch statt Herzen) |
+
+Hungrig-/Traurig-Sprüche (Hunger bzw. Laune < 25) haben weiterhin Priorität vor der
+Persönlichkeit — die greift nur, wenn kein akuter Notfall vorliegt. Rein aus dem laufenden
+Stat-Durchschnitt abgeleitet, kein eigener persistenter Zustand — ändert sich also unmittelbar
+mit der Pflege, nicht einmalig fixiert.
 
 ## Litter (Dosen)
 
