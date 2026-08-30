@@ -1,5 +1,5 @@
 const { ipcRenderer } = require('electron');
-const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories } = require('./sprites');
+const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon } = require('./sprites');
 const sound = require('./sound');
 
 const GROWTH_STAGES = [
@@ -25,7 +25,8 @@ const ACCESSORY_DEFS = {
 };
 
 let SCALE = GROWTH_STAGES[0].scale; // wächst über Zeit mit guter Pflege, siehe applyGrowth()
-const TOP_PAD = 5; // Reihen Puffer über dem Sprite, für Herzen + höchstmögliches Kostüm-Teil
+const TOP_PAD = 9; // Reihen Puffer über dem Sprite — die neue Zzz-Kaskade (drawSleepIcon) braucht
+// rechnerisch ~7,5 Reihen Höhe, sonst wird sie oben abgeschnitten; Kostüm-Teile brauchen weniger
 const SIDE_PAD = 6; // Spalten Puffer links/rechts, für Kostüm-Teile breiter als der Körper (z.B. Krone)
 let SPRITE_W = GRID_WIDTH * SCALE;
 let SPRITE_H = GRID_HEIGHT * SCALE;
@@ -37,10 +38,12 @@ const panel = document.getElementById('pet-panel');
 const dotHunger = document.getElementById('dot-hunger');
 const dotMood = document.getElementById('dot-mood');
 const dotEnergy = document.getElementById('dot-energy');
+const dotHygiene = document.getElementById('dot-hygiene');
 const statsLabel = document.getElementById('stats-label');
 const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
+const btnWash = document.getElementById('btn-wash');
 const accessoryButtons = Array.from(document.querySelectorAll('.accessory'));
 const btnOutfit = document.getElementById('btn-outfit');
 const outfitTree = document.getElementById('outfit-tree');
@@ -93,16 +96,101 @@ const GRUMPY_PHRASES = [
 ];
 const GRUMPY_CHANCE = 0.25;
 
-// Grundloses Bier-Idle-Event: rollt bei jedem Random-Sprech-Tick statt eines normalen Spruchs,
-// hinterlässt danach eine Dose als Litter am Boden (rein kosmetisch, nicht persistiert — Aufräumen
-// per Mülleimer/Besen ist ein eigener, späterer TODO-Punkt).
+// Grundloses Softdrink-Idle-Event: rollt bei jedem Random-Sprech-Tick statt eines normalen
+// Spruchs, wirft danach die Dose weg statt sie nur abzulegen — sie fliegt mit Drehung durch
+// die Luft und bleibt liegen, wo immer sie landet (auch seitlich), rein kosmetisch, nicht
+// persistiert. Aufräumen per Mülleimer/Besen ist ein eigener, späterer TODO-Punkt.
 const BEER_CHANCE = 0.15;
 const MAX_LITTER = 6;
+const CAN_GRAVITY = 1400; // px/s^2, etwas sanfter als GRUMPYs eigene Wurf-Physik
+const CAN_BOUNCE = 0.35;
+const CAN_SPIN_DECAY = 0.5; // Rotationsgeschwindigkeit verliert pro Boden-Kontakt die Hälfte
+const CAN_LANDING_SPEED = 30;
+const CAN_HEIGHT = 30; // Ziel-Höhe der Dose in px (gehalten wie am Boden gleich groß), Breite folgt aus dem Bild-Seitenverhältnis
 let drinkingBeer = false;
-const litter = []; // { el: HTMLElement, id: number }
+const litterCans = []; // { x, y, vx, vy, rotation, spin, resting }
+const litterCanvas = document.getElementById('litter-canvas');
+const litterCtx = litterCanvas.getContext('2d');
+
+function sizeLitterCanvas() {
+  litterCanvas.width = screenW;
+  litterCanvas.height = screenH;
+}
+
+function spawnThrownCan(x, y) {
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  litterCans.push({
+    x,
+    y,
+    vx: dir * (40 + Math.random() * 60),
+    vy: -(180 + Math.random() * 80),
+    rotation: 0,
+    spin: dir * (10 + Math.random() * 6), // rad/s, kräftige Drehung während des Flugs
+    resting: false,
+  });
+  if (litterCans.length > MAX_LITTER) litterCans.shift();
+}
+
+// drawCan() zeichnet zentriert um (x,y) — die Aufsetz-Linie muss deshalb um die halbe
+// Dosen-Höhe angehoben werden, sonst würde die untere Hälfte unterhalb von screenH liegen,
+// also außerhalb des (genau screenH hohen) #litter-canvas und damit unsichtbar sein.
+const CAN_HALF_HEIGHT = CAN_HEIGHT / 2;
+
+function updateLitterCans(dt) {
+  const groundY = screenH - CAN_HALF_HEIGHT;
+  litterCans.forEach((can) => {
+    if (can.resting) return;
+    can.vy += CAN_GRAVITY * dt;
+    can.x += can.vx * dt;
+    can.y += can.vy * dt;
+    can.rotation += can.spin * dt;
+    if (can.y >= groundY) {
+      can.y = groundY;
+      if (Math.abs(can.vy) > CAN_LANDING_SPEED) {
+        can.vy = -can.vy * CAN_BOUNCE;
+        can.vx *= 0.6;
+        can.spin *= CAN_SPIN_DECAY;
+      } else {
+        can.vy = 0;
+        can.vx = 0;
+        can.spin = 0;
+        can.resting = true; // bleibt in genau der Drehung liegen, in der sie zum Stillstand kam
+      }
+    }
+  });
+}
+
+function drawLitterCans() {
+  litterCtx.clearRect(0, 0, litterCanvas.width, litterCanvas.height);
+  litterCans.forEach((can) => {
+    drawCan(litterCtx, can.x, can.y, CAN_HEIGHT, can.rotation);
+  });
+}
+
+// Aufräumen: nur liegende (nicht noch fliegende) Dosen sind anklickbar, damit man nicht
+// versehentlich eine Dose mitten im Wurf "wegklickt". Rotation wird beim Hit-Test ignoriert
+// (einfacher Kreis-Radius statt exaktem gedrehten Rechteck) — für eine kleine Dose reicht das.
+function findRestingCanAt(x, y) {
+  const hitRadius = CAN_HALF_HEIGHT;
+  for (let i = litterCans.length - 1; i >= 0; i--) {
+    const can = litterCans[i];
+    if (!can.resting) continue;
+    if (Math.hypot(x - can.x, y - can.y) <= hitRadius) return i;
+  }
+  return -1;
+}
+
+function cleanUpCan(index) {
+  litterCans.splice(index, 1);
+  stats.hygiene = clamp(stats.hygiene + 5);
+  showBubble('Aufgeräumt!', 1200);
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
+}
 
 const DEFAULT_ACCESSORIES = { hat: false, glasses: false, scarf: false, sunglasses: false, crown: false };
-const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: { ...DEFAULT_ACCESSORIES } };
+const stats = { hunger: 80, mood: 80, energy: 80, hygiene: 80, careMinutes: 0, accessories: { ...DEFAULT_ACCESSORIES } };
 
 // Startwert aus window.screen (deckt sich im Single-Monitor-Fall exakt mit dem, was
 // main.js liefert); wird ggf. gleich beim Start und bei jedem Multi-Monitor-Toggle
@@ -110,6 +198,7 @@ const stats = { hunger: 80, mood: 80, energy: 80, careMinutes: 0, accessories: {
 let screenW = window.screen.availWidth;
 let screenH = window.screen.availHeight;
 let floorTop = screenH - SPRITE_H;
+sizeLitterCanvas();
 
 let spriteLeft = Math.random() * (screenW - SPRITE_W);
 let spriteTop = floorTop;
@@ -140,7 +229,7 @@ const FLOOR_BOUNCE = 0.45;
 const LANDING_SPEED = 40; // px/s, darunter wird gelandet statt weiter geprallt
 
 function isSick() {
-  return stats.hunger < 15 || stats.mood < 15;
+  return stats.hunger < 15 || stats.mood < 15 || stats.hygiene < 15;
 }
 
 let debugNightOverride = null; // null = echte Uhrzeit, true/false = per Debug-Menü erzwungen
@@ -189,6 +278,7 @@ function applyScreenBounds(width, height) {
   floorTop = screenH - SPRITE_H;
   spriteLeft = clamp(spriteLeft, 0, screenW - SPRITE_W);
   if (mode !== 'fly') spriteTop = floorTop;
+  sizeLitterCanvas();
 }
 
 // announce=false beim Wiederherstellen eines gespeicherten Stands (kein erneutes "gewachsen!"
@@ -266,6 +356,7 @@ function updateStatBars() {
   setStatDot(dotHunger, stats.hunger, '#6bbf6b', 'Hunger');
   setStatDot(dotMood, stats.mood, '#e3a63d', 'Laune');
   setStatDot(dotEnergy, stats.energy, '#e2574c', 'Energie');
+  setStatDot(dotHygiene, stats.hygiene, '#5ec8f2', 'Sauberkeit');
 }
 
 function saveStats() {
@@ -311,6 +402,8 @@ async function loadPersistedStats() {
   stats.hunger = clamp(saved.hunger - ticks);
   stats.mood = clamp(saved.mood - ticks * moodDecayRate);
   stats.energy = clamp(saved.energy + ticks);
+  // Alte Spielstände ohne hygiene-Feld: bei 80 (Startwert) annehmen, dann Verfall nachholen.
+  stats.hygiene = clamp((saved.hygiene === undefined ? 80 : saved.hygiene) - ticks);
   stats.careMinutes = saved.careMinutes || 0;
   stats.accessories = { ...DEFAULT_ACCESSORIES, ...(saved.accessories || {}) };
   updateStatBars();
@@ -328,36 +421,23 @@ function pickPhrase() {
   return IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)];
 }
 
-function spawnLitter(x, y) {
-  const el = document.createElement('div');
-  el.textContent = '🥫';
-  el.style.cssText = 'position:fixed;font-size:20px;pointer-events:none;transform:translate(-50%,-100%);z-index:1;';
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
-  document.body.appendChild(el);
-  litter.push({ el, id: Date.now() });
-  if (litter.length > MAX_LITTER) {
-    const oldest = litter.shift();
-    oldest.el.remove();
-  }
-}
-
 // Rein kosmetischer Idle-Gag: hält bei Auslösung kurz den "eat"-Frame (Mund offen, wie beim
-// Füttern) als Stand-in für "trinkt", zeigt 🍺 statt der sonstigen Kopf-Icons, wirft danach eine
-// Dose als Litter an der aktuellen Position ab. Keine Stat-Wirkung, wie die Grumpy-Sprüche.
+// Füttern) als Stand-in für "trinkt", zeigt eine gepixelte Dose statt eines Emojis neben dem
+// Kopf (drawCan() in sprites.js), wirft die Dose danach mit Dreh-Animation weg statt sie nur
+// abzulegen (spawnThrownCan()). Keine Stat-Wirkung, wie die Grumpy-Sprüche.
 function triggerBeer() {
   drinkingBeer = true;
   temporaryMode('eat', 1800);
-  showBubble('Prost! 🍺', 1800);
+  showBubble('Ahhh, erfrischend!', 1800);
   sound.playFeed();
   setTimeout(() => {
     drinkingBeer = false;
-    spawnLitter(spriteLeft + SPRITE_W / 2, floorTop + SPRITE_H - 4);
+    spawnThrownCan(spriteLeft + SPRITE_W / 2, floorTop);
   }, 1800);
 }
 
 function maybeDrinkBeer() {
-  if (dragging || mode !== 'idle' || litter.length >= MAX_LITTER) return false;
+  if (dragging || mode !== 'idle' || litterCans.length >= MAX_LITTER) return false;
   if (Math.random() >= BEER_CHANCE) return false;
   triggerBeer();
   return true;
@@ -447,11 +527,23 @@ function petAction() {
   saveStats();
 }
 
+function wash() {
+  stats.hygiene = clamp(stats.hygiene + 30);
+  temporaryMode('held', 1200);
+  showBubble('Blitzblank!');
+  sound.playPet();
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
+}
+
 // Statuswerte verfallen mit der Zeit
 setInterval(() => {
   stats.hunger = clamp(stats.hunger - 1);
   stats.mood = clamp(stats.mood - (stats.hunger < 20 ? 2 : 1));
   stats.energy = clamp(stats.energy + (mode === 'walk' ? -1 : 1));
+  // Herumliegende Dosen lassen die Sauberkeit zusätzlich zum passiven Verfall schneller sinken.
+  stats.hygiene = clamp(stats.hygiene - 1 - litterCans.length * 0.3);
   // Wachstum zählt nur "gute Pflege"-Minuten: wenn die Stats im Schnitt ordentlich sind.
   const avgStat = (stats.hunger + stats.mood + stats.energy) / 3;
   if (avgStat >= 50) stats.careMinutes = (stats.careMinutes || 0) + 0.1;
@@ -541,6 +633,10 @@ btnPet.addEventListener('click', () => {
   petAction();
   closePanel();
 });
+btnWash.addEventListener('click', () => {
+  wash();
+  closePanel();
+});
 
 // Nur 1 Item pro Kategorie (Kopf/Brille/Hals) gleichzeitig ausrüstbar — Klick auf ein
 // Item zieht alle anderen derselben Kategorie automatisch aus. Outfit-Picker und Panel
@@ -584,6 +680,10 @@ document.addEventListener('mousemove', (e) => {
   if (!over && debugPanelOpen) {
     over = pointInRect(e.clientX, e.clientY, debugPanel.getBoundingClientRect());
   }
+  // Herumliegende Dosen sollen anklickbar sein, damit man sie aufräumen kann.
+  if (!over && findRestingCanAt(e.clientX, e.clientY) !== -1) {
+    over = true;
+  }
   if (over && mouseIgnored) {
     mouseIgnored = false;
     ipcRenderer.send('set-ignore-mouse-events', false);
@@ -591,6 +691,12 @@ document.addEventListener('mousemove', (e) => {
     mouseIgnored = true;
     ipcRenderer.send('set-ignore-mouse-events', true);
   }
+});
+
+document.addEventListener('click', (e) => {
+  if (dragging) return;
+  const idx = findRestingCanAt(e.clientX, e.clientY);
+  if (idx !== -1) cleanUpCan(idx);
 });
 
 canvas.addEventListener('mousedown', (e) => {
@@ -722,11 +828,14 @@ function render(timestamp) {
   if (hearting) {
     drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '♥');
   } else if (drinkingBeer) {
-    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '🍺');
+    // Gepixelte Dose statt Emoji, wie beim Rest des Sprites — leichtes Auf-und-Ab wie die
+    // anderen Kopf-Icons (drawIcon() in sprites.js), nur mit drawCan() statt Text-Glyph.
+    const bob = Math.sin(timestamp / 180) * 2;
+    drawCan(ctx, originX + GRID_WIDTH * SCALE * 0.5, originY - SCALE * 1.2 + bob, CAN_HEIGHT, 0);
   } else if (mode === 'sleep') {
-    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '💤', 0.8);
+    drawSleepIcon(ctx, originX, originY, SCALE, timestamp / 30);
   } else if (isSick()) {
-    drawIcon(ctx, originX, originY, SCALE, timestamp / 30, '💧', 0.8);
+    drawSickIcon(ctx, originX, originY, SCALE, timestamp / 30);
   }
 
   wrapper.style.left = `${spriteLeft - SIDE_PAD * SCALE}px`;
@@ -743,7 +852,9 @@ function loop(timestamp) {
   const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
   lastTime = timestamp;
   update(dt);
+  updateLitterCans(dt);
   render(timestamp);
+  drawLitterCans();
   requestAnimationFrame(loop);
 }
 
@@ -767,10 +878,11 @@ ipcRenderer.on('screen-bounds', (_event, b) => applyScreenBounds(b.width, b.heig
 
 // Debug-Panel (frei positioniert, über Tray-Checkbox ein-/ausgeblendet): löst
 // Funktionen direkt aus, ohne auf Timer/Zufall/Uhrzeit zu warten.
-function debugSetStats(hunger, mood, energy) {
+function debugSetStats(hunger, mood, energy, hygiene = stats.hygiene) {
   stats.hunger = clamp(hunger);
   stats.mood = clamp(mood);
   stats.energy = clamp(energy);
+  stats.hygiene = clamp(hygiene);
   updateStatBars();
   reportStatStatus();
   saveStats();
@@ -823,6 +935,7 @@ function debugReset() {
   stats.hunger = 80;
   stats.mood = 80;
   stats.energy = 80;
+  stats.hygiene = 80;
   stats.careMinutes = 0;
   stats.accessories = { ...DEFAULT_ACCESSORIES };
   setScale(GROWTH_STAGES[0].scale);
@@ -832,7 +945,7 @@ function debugReset() {
   reportStatStatus();
   syncAccessoryButtons();
   syncOutfitTree();
-  litter.splice(0).forEach((item) => item.el.remove());
+  litterCans.length = 0;
   saveStats();
   showBubble('Debug-Reset!', 1500);
 }
@@ -841,9 +954,10 @@ function runDebugAction(action) {
   if (action === 'feed') feed();
   else if (action === 'play') play();
   else if (action === 'pet') petAction();
+  else if (action === 'wash') wash();
   else if (action === 'throw') debugThrow();
-  else if (action === 'sick') debugSetStats(10, 10, stats.energy);
-  else if (action === 'full') debugSetStats(100, 100, 100);
+  else if (action === 'sick') debugSetStats(10, 10, stats.energy, 10);
+  else if (action === 'full') debugSetStats(100, 100, 100, 100);
   else if (action === 'toggle-night') debugToggleNight();
   else if (action === 'grow') debugCycleGrowth();
   else if (action === 'level-up') debugLevelUp();

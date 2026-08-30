@@ -2,6 +2,142 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (13)
+
+**Sauberkeit als 4. Stat, verknüpft mit dem Dosen-Litter** (`renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`, `docs/STATS.md`)
+- Neuer `stats.hygiene` (Start 80, wie die anderen drei), eigener 4. Punkt in der
+  Radialmenü-Stats-Anzeige (`#dot-hygiene`).
+- **Verfall**: −1 pro 6s-Tick wie Hunger, zusätzlich −0,3 pro herumliegender Dose
+  (`litterCans.length`) — je mehr Unordnung rumsteht, desto schneller sinkt sie. Absichtlich enge
+  Kopplung an das Bier-Litter-Feature von vorhin, wie gewünscht.
+- **Neue Aktion "Waschen"**: 5. Radialmenü-Button (🧼, Position Süd — die vier Diagonalen NW/NE/
+  SE/SW waren schon belegt, kein gleichmäßiges 5-Ecken-Layout, aber ohne die bestehenden vier
+  Buttons neu anzuordnen), `wash()` +30 Sauberkeit, analog zu `feed()`/`play()`/`petAction()`.
+- **Dosen aufräumen per Klick**: nur liegende (nicht mehr fliegende) Dosen sind anklickbar
+  (`findRestingCanAt()`, Kreis-Radius-Hit-Test, Rotation wird dabei ignoriert), Klick entfernt die
+  Dose + 5 Sauberkeit (`cleanUpCan()`). Neuer Eintrag in der globalen Klickdurchlässigkeits-Kette
+  (`mousemove`-Handler) und ein eigener `document`-`click`-Listener, unabhängig vom
+  `pointer-events:none` auf `#litter-canvas` (Klicks fallen durch bis `document`, der Listener
+  dort prüft trotzdem die gespeicherten Dosen-Positionen).
+- `isSick()` erweitert um `hygiene < 15` (gleiche Schwelle wie Hunger/Laune, gleicher
+  Sprite-/Icon-Zustand, kein neuer visueller Zustand nötig).
+- Persistenz: `stats.hygiene` läuft automatisch über das bestehende `{...stats}`-Spreading in
+  `saveStats()` mit; `loadPersistedStats()` holt nur den passiven Verfall nach (kein
+  Dosen-Aufschlag rückwirkend, da Litter selbst nicht gespeichert wird), alte Spielstände ohne
+  `hygiene`-Feld starten bei 80.
+- Debug-Panel: neuer "Waschen"-Button, `debugSetStats()` um einen vierten Parameter erweitert,
+  `debugReset()` setzt Sauberkeit mit zurück.
+- `docs/STATS.md` durchgehend aktualisiert (4 Stats statt 3, Aktionstabelle, Kranker Zustand,
+  neuer Litter-Abschnitt, Radialmenü-Beschreibung war noch auf dem alten Flyout-Stand).
+
+## 2026-08-30 (12)
+
+**Schweißtropfen-Symbol: Pixel-Tropfen statt 💧-Emoji** (`renderer/sprites.js`, `renderer/pet.js`)
+- Analog zum Schlaf-Symbol: `SICK_ROWS` (9×8-Raster, symmetrisch aus Zeilen-Halbbreiten
+  aufgebaut, neue Farbe `W` = Himmelblau) statt Emoji, `drawSickIcon()` löst den bisherigen
+  `drawIcon(...,'💧',0.8)`-Aufruf ab. Deutlich größer als das Text-Glyph vorher
+  (`iconScale = 0.6 * scale`, Gesamthöhe ~4,8× Zellgröße statt ~1,8×), wie gewünscht.
+  Position/Ausrichtung (`xFrac`-Äquivalent 0.8) unverändert übernommen.
+- Passt bereits ins bestehende `TOP_PAD = 9` von eben, kein weiterer Anpassungsbedarf.
+
+## 2026-08-30 (11)
+
+**Schlaf-Symbol: pixelige Zzz-Kaskade statt 💤-Emoji** (`renderer/sprites.js`, `renderer/pet.js`)
+- Umgesetzt aus dem Mockup von vorhin, Variante "C · Groß & fett" gewählt: `SLEEP_ROWS`
+  (22×13-Raster, neue Farbe `Z` = helles Blau) zeichnet eine aufsteigende Kaskade aus 3 Z's
+  (klein unten links → groß oben rechts), `drawSleepIcon()` löst den bisherigen
+  `drawIcon(...,'💤')`-Aufruf ab.
+- Eigene, feinere Pixelgröße als der Körper (`scale/2` statt `scale`), sonst würde das
+  22 Spalten breite Raster neben dem nur 12 Spalten breiten Körper riesig wirken — genau wie
+  im Mockup schon so gehandhabt.
+- **`TOP_PAD` 5 → 9**: die neue Kaskade braucht rechnerisch ~7,5 Körper-Zeilen Puffer über dem
+  Kopf, sonst schneidet das Canvas sie oben ab — derselbe Bug-Typ wie schon bei Hut/Krone,
+  diesmal vorab durchgerechnet statt erst im Spiel entdeckt.
+
+## 2026-08-30 (10)
+
+**Hut-Bilddatei-Test wieder verworfen — Kostüme bleiben beim Zeichen-Raster** (`renderer/sprites.js`,
+`CLAUDE.md`)
+- Der Zylinder-Bilddatei-Test vom letzten Eintrag wurde nach kurzem Ausprobieren zurückgerollt:
+  `hatImage`/`HAT_IMAGE_ROWS`/`drawAccessoryImageOnHead()` wieder raus, `hat`-Zweig in
+  `drawAccessories()` ist wieder reines `HAT_ROWS`-Zeichen-Raster wie vor dem Test.
+  `renderer/assets/zylinder.png` bleibt unangetastet auf der Platte liegen (ungenutzt, falls
+  später doch wieder gebraucht), nur der Code-Pfad dahin ist raus.
+- **Entscheidung festgehalten in `CLAUDE.md`**: Grumpy selbst + alle Kostüm-Teile bleiben beim
+  Farb-Raster-System, nicht erneut auf Bilddateien umstellen ohne erneute Rückfrage. Nur frei
+  stehende Objekte ohne Bezug zu den Wachstumsstufen (aktuell: die Dose) dürfen echte PNGs sein.
+
+## 2026-08-30 (9)
+
+**Erster Kostüm-Umzug auf Bilddatei: Hut/Zylinder testweise** (`renderer/sprites.js`)
+- Gleicher Ansatz wie bei der Dose: `hatImage` lädt `renderer/assets/zylinder.png`,
+  `drawAccessoryImageOnHead()` zeichnet sie bottom-anchored (untere Kante fix bei
+  `originY + 2*scale`, dieselbe "-3"-Konvention wie `HAT_ROWS`/`CROWN_ROWS`), horizontal
+  zentriert über die Körperbreite, Ziel-Höhe `HAT_IMAGE_ROWS = 4` (× scale) — etwas höher als
+  der bisherige 2-zeilige Zeichen-Raster-Hut, wie gewünscht. Breite folgt automatisch aus dem
+  Seitenverhältnis der Datei.
+- `drawAccessories()`s `hat`-Zweig nutzt die Bilddatei, fällt aber auf `HAT_ROWS` zurück, falls
+  `zylinder.png` (noch) nicht lädt — kein Crash, kein leerer Kopf.
+- Noch ein Test-Stand, keine finale Benennung/Größe — Krone/Brille/Sonnenbrille/Schal folgen im
+  selben Muster, sobald die Dateien da sind.
+
+## 2026-08-30 (8)
+
+**Umstieg auf echte Bilddateien für Grafiken mit hohem Detailgrad** (`renderer/sprites.js`,
+`renderer/pet.js`)
+- Das bisherige Zeichen-Raster-System (`BODY_ROWS` etc.) stößt an seine Grenzen, sobald echte
+  Details wie Farbverläufe oder feine Schattierung gefragt sind (siehe Dosen-Grafik) — von Hand
+  als Zeichen-Strings "blind" gepixelt, ohne visuelles Feedback, ist dafür der falsche Ansatz.
+  Neuer Grundsatz: für Grafiken, bei denen Detail zählt, echte PNG-Dateien statt Farb-Raster.
+  Der Rest des Sprites (Körper, Kostüme) bleibt vorerst beim bestehenden System.
+- `renderer/assets/` neu angelegt. Die Dose ist der erste Umzug: `canImage = new Image();
+  canImage.src = 'assets/can.png'` in `sprites.js`, `drawCan(ctx, x, y, height, rotation)`
+  zeichnet sie jetzt per `drawImage()` zentriert um `(x,y)`, Breite ergibt sich aus dem
+  Seitenverhältnis der Datei. Rotation (fürs Werfen/seitliche Liegen) funktioniert genau wie
+  vorher über `ctx.rotate()` — das war der Grund, warum `drawCan()` von Anfang an zentriert
+  gezeichnet hat, zahlt sich jetzt beim Grafik-Umstieg aus.
+- Solange `renderer/assets/can.png` nicht existiert, zeichnet `drawCan()` einfach nichts
+  (Prüfung über `canImage.complete`/`naturalWidth`) — kein Crash, kein Platzhalter.
+- `CAN_ROWS`-Farb-Raster und die zugehörigen Dosen-Farben (`I`/`G`/`A`/`R`/`X`/`N`) aus
+  `COLORS` entfernt; `pet.js`s Größen-Konstanten von "Zeilen × Skalierung" auf eine direkte
+  Ziel-Höhe in px umgestellt (`CAN_HEIGHT_LITTER = 30`, `CAN_HEIGHT_DRINK = 20`).
+- Nutzer stellt die Bilddatei selbst frei (transparenter Hintergrund) und legt sie in
+  `renderer/assets/can.png` ab — kein Bildbearbeitungs-Tool hier verfügbar (kein ImageMagick/
+  sharp/jimp installiert), daher kein automatisches Freistellen.
+
+## 2026-08-30 (7)
+
+**Dose statt Bier-Emoji: echte Pixel-Grafik, wird geworfen statt abgelegt** (`renderer/sprites.js`,
+`renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
+- **Kein Emoji mehr als Platzhalter-Grafik** — durchgängige Vorgabe ab jetzt für dieses Projekt.
+  Ersetzt sowohl das 🍺-Kopf-Icon beim Trinken als auch die 🥫-Emoji-Litter durch eine echte
+  Pixel-Grafik: `CAN_ROWS` in `sprites.js`, 6×10 Raster mit Farbbändern (Gold→Orange→Rot→
+  Magenta→Dunkelblau, angelehnt an eine bunte Softdrink-Dose statt einer Biermarke) plus
+  durchgehendem hellen Glanzstreifen in Spalte 0 für einen leicht zylindrischen Eindruck.
+- `drawCan(ctx, x, y, scale, rotation)` zeichnet zentriert um `(x,y)` und akzeptiert eine
+  beliebige Drehung — dieselbe Grafik dient für "wird gehalten" (aufrecht), "liegt auf der
+  Seite" oder jede Zwischenposition während des Wurfs, ohne mehrere Pixel-Arts von Hand
+  zeichnen zu müssen.
+- **Wird jetzt geworfen statt nur abgelegt**: `spawnThrownCan()` gibt ihr eine zufällige
+  Wurfrichtung + kräftigen Spin (`CAN_GRAVITY`/`CAN_BOUNCE`/`CAN_SPIN_DECAY`), `updateLitterCans()`
+  simuliert Flug + 1-2 Boden-Aufpraller (Rotation wird bei jedem Aufprall langsamer), bleibt dann
+  in genau der Drehung liegen, in der sie zur Ruhe kam — kann also aufrecht, auf der Seite oder
+  in jedem Winkel dazwischen landen.
+- **Neues `#litter-canvas`**: bildschirmfüllendes, eigenes Canvas unabhängig von Grumpys
+  Sprite-Canvas, weil eine geworfene Dose überall auf dem Bildschirm landen kann. Größe folgt
+  `screenW`/`screenH` (`sizeLitterCanvas()`, auch bei Multi-Monitor-Toggle). Rendering/Physik
+  hängen in derselben `requestAnimationFrame`-Loop wie Grumpy selbst.
+- Dose beim Trinken jetzt sichtbar größer als das vorherige Emoji (`CAN_SCALE_LITTER = 6` am
+  Boden, `CAN_SCALE_DRINK = 4` beim Halten) — explizit gewünscht ("darf ruhig größer sein").
+- Alte DOM-basierte `litter`-Liste (ein `<div>` pro Dose) komplett ersetzt durch das
+  physik-getriebene `litterCans`-Array; `debugReset()` und `maybeDrinkBeer()`s Cap-Check
+  entsprechend angepasst.
+- Bugfix während der Umsetzung: `drawCan()` zeichnet zentriert, die Aufsetz-Linie musste deshalb
+  um die halbe Dosen-Höhe angehoben werden (`CAN_HALF_HEIGHT`) — sonst wäre die untere Hälfte
+  unterhalb von `screenH` und damit außerhalb des exakt `screenH` hohen Canvas gelandet
+  (unsichtbar, sah aus als würde die Dose im Boden versinken).
+
 ## 2026-08-30 (6)
 
 **Outfit-Menü als Kategorie-Baum statt Flyout-Box** (`renderer/index.html`, `renderer/style.css`,

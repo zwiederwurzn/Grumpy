@@ -3,9 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Mockup für Schlafsymbol zzz soll mehr pixel sein (3 Varianten)
-- [ ] Aktuell wird ein icon eingeblendet wenn Grumpy Hunger hat (Tropfen) das soll auch gepixelt werden damit es zum rest passt und ggf ein bisschen größer sein
-- [ ] Sauberkeit/Hygiene als 4. Stat (waschen als neue Aktion) aufräumen wäre auch witzig z.B. die Bierdosen. Hierzu entweder Mülleimer wo man die sachen reinwirft oder Besen mit dem man sowas entfernen kann
 - [ ] Persönlichkeit/Traits, die sich aus dem Pflegeverhalten entwickeln (z.B. viel Spielen → verspielter Charakter mit eigenen Reaktionen)
 - [ ] Krankheits-Events aktiv heilen (Medizin geben) statt nur passiver Sick-State
 - [ ] Reaktion auf System-Events (Uhrzeit/Wetter/CPU-Last)
@@ -21,6 +18,10 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
 
 
 ## In Arbeit
+- [x] Umstieg auf echte PNG-Grafiken für Sachen mit hohem Detailgrad — Dose ist umgesetzt
+      (`drawCan()` in `sprites.js`, `renderer/assets/can.png`). Hut/Zylinder testweise
+      probiert, dann wieder verworfen: Kostüme (Hut/Brille/Sonnenbrille/Schal/Krone) bleiben
+      bewusst beim Zeichen-Raster, siehe Regel dazu in `CLAUDE.md`
 - [ ] Outfit-Menü zum Kategorie-Baum umgebaut (Kopf/Brille/Hals-Knoten + Item-Äste,
       Akkordeon, wächst nach rechts, Sprechblase wird währenddessen ausgeblendet) —
       `renderer/index.html`/`style.css`/`pet.js`. Position noch nicht visuell gegengetestet,
@@ -38,16 +39,26 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Sauberkeit als 4. Stat, eng mit dem Dosen-Litter verknüpft (mehr Dosen = schnellerer
+      Verfall), neue "Waschen"-Aktion (5. Radialmenü-Button, Süd-Position), Dosen per Klick
+      aufräumbar (+5 Sauberkeit) — `docs/STATS.md` entsprechend aktualisiert
+      (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`)
+- [x] Schweißtropfen-Symbol (krank/hungrig) als Pixel-Tropfen statt 💧-Emoji, deutlich größer
+      (`renderer/sprites.js`, `renderer/pet.js`)
+- [x] Schlaf-Symbol als pixelige Zzz-Kaskade statt 💤-Emoji (Variante "Groß & fett" aus dem
+      Mockup), `TOP_PAD` entsprechend erhöht (`renderer/sprites.js`, `renderer/pet.js`)
 - [x] Bugfix: Grumpy blieb nach einer Aktion (Füttern/Spielen) mitten im Wurf manchmal in der
       Luft hängen und wanderte dort umher — `temporaryMode()` unterbricht die Wurf-Physik nicht
       mehr (`renderer/pet.js`)
 - [x] Radialmenü schließt sich jetzt automatisch bei einem echten Wurf (`renderer/pet.js`)
 - [x] Sprechblasen bleiben jetzt lange genug für die Textlänge sichtbar (Mindestdauer statt
       fester Dauer, bis zu 6,5s für die längsten Sprüche) (`renderer/pet.js`)
-- [x] Grumpy trinkt gelegentlich grundlos ein Bier (🍺-Icon + "Prost!"-Blase, reuse des
-      eat-Frames) und wirft die Dose danach als Litter (🥫, max. 6 gleichzeitig) an seiner
-      Position ab — rein kosmetisch, nicht persistiert; Aufräumen ist ein eigener späterer
-      TODO-Punkt (`renderer/pet.js`, `renderer/index.html`)
+- [x] Grumpy trinkt gelegentlich grundlos eine Dose (echte Pixel-Grafik `CAN_ROWS`, kein Emoji
+      mehr — neue Projekt-Regel dazu in `CLAUDE.md`) und WIRFT sie danach weg statt sie nur
+      abzulegen: fliegt mit Drehung durch die Luft, prallt 1-2x ab, bleibt liegen wie sie zur
+      Ruhe kommt (auch seitlich), max. 6 gleichzeitig, eigenes bildschirmfüllendes
+      `#litter-canvas` — rein kosmetisch, nicht persistiert; Aufräumen ist ein eigener späterer
+      TODO-Punkt (`renderer/sprites.js`, `renderer/pet.js`, `renderer/index.html`, `renderer/style.css`)
 - [x] Outfit-Menü wächst jetzt nach links (rechte Kante fix beim Outfit-Button) statt symmetrisch
       um seinen Anker — überlagerte sich sonst mit der Sprechblase, die ebenfalls rechts von
       Grumpy sitzt; Optik auf denselben harten NES-Stil wie die Radialmenü-Buttons umgestellt

@@ -15,6 +15,17 @@ html, body {
   pointer-events: none;
 }
 
+/* Eigenes, bildschirmfüllendes Canvas für geworfene/liegende Dosen — unabhängig von
+   #pet-wrapper, weil eine geworfene Dose überall auf dem Bildschirm landen kann, nicht nur in
+   Grumpys eigenem (kleinem, mitwanderndem) Canvas. */
+#litter-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
 #pet-canvas {
   display: block;
   image-rendering: pixelated;
@@ -173,16 +184,20 @@ html, body {
   transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-/* Radius 69px um die Sprite-Mitte, exakt auf dem Ring (Ø140px). */
+/* Radius 69px um die Sprite-Mitte, exakt auf dem Ring (Ø140px). Fünfter Button (Waschen) sitzt
+   gerade nach Süden statt auf einer der Diagonalen, da die anderen vier Positionen belegt sind
+   — kein gleichmäßiges 5-Ecken-Layout, aber ohne die bestehenden vier Buttons neu anzuordnen. */
 .radial-btn.dir-nw { transform: translate(calc(-50% - 49px), calc(-50% - 49px)); }
 .radial-btn.dir-ne { transform: translate(calc(-50% + 49px), calc(-50% - 49px)); }
 .radial-btn.dir-se { transform: translate(calc(-50% + 49px), calc(-50% + 49px)); }
 .radial-btn.dir-sw { transform: translate(calc(-50% - 49px), calc(-50% + 49px)); }
+.radial-btn.dir-s { transform: translate(-50%, calc(-50% + 69px)); }
 
 .radial-btn.dir-nw:hover { transform: translate(calc(-50% - 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-ne:hover { transform: translate(calc(-50% + 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-se:hover { transform: translate(calc(-50% + 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-sw:hover { transform: translate(calc(-50% - 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-s:hover { transform: translate(-50%, calc(-50% + 71px)); box-shadow: 3px 3px 0 #101010; }
 
 .radial-btn:active { box-shadow: 1px 1px 0 #101010; }
 

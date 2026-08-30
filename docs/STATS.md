@@ -1,21 +1,24 @@
 # Stats & Mechanik
 
-Erklärt, was Hunger/Laune/Energie bedeuten, wie sie sich verändern und was sie auslösen.
-Werte sind Prozent, 0–100, aus `renderer/pet.js`.
+Erklärt, was Hunger/Laune/Energie/Sauberkeit bedeuten, wie sie sich verändern und was sie
+auslösen. Werte sind Prozent, 0–100, aus `renderer/pet.js`.
 
-## Die drei Stats
+## Die vier Stats
 
 | Stat | Symbol | Start | Bedeutet |
 |---|---|---|---|
 | Hunger | 🍖 | 80 | wie satt Grumpy ist |
 | Laune | ❤️ | 80 | wie gut gelaunt Grumpy ist |
 | Energie | ⚡ | 80 | wie ausgeruht Grumpy ist |
+| Sauberkeit | 🧼 | 80 | wie sauber Grumpy ist |
 
 ## Verfall (alle 6 Sekunden, `setInterval` in `pet.js`)
 
 - **Hunger**: −1
 - **Laune**: −2, wenn Hunger < 20, sonst −1 (Hunger drückt also zusätzlich auf die Laune)
 - **Energie**: +1 im Ruhezustand (regeneriert von selbst), −1 während Grumpy herumläuft (`mode === 'walk'`)
+- **Sauberkeit**: −1, zusätzlich −0,3 pro herumliegender Dose (`litterCans.length`) — mehr Unordnung
+  lässt Grumpy schneller einschmutzen
 
 Das Tempo ist bewusst schnell gewählt (Minuten statt Stunden/Tage) — passt zum restlichen App-Rhythmus
 (z. B. Wachstum, siehe unten) und macht Pflege in einer normalen Nutzungssitzung spürbar, nicht nur
@@ -23,19 +26,21 @@ Das Tempo ist bewusst schnell gewählt (Minuten statt Stunden/Tage) — passt zu
 
 ## Aktionen und ihre Wirkung
 
-| Aktion | Hunger | Laune | Energie | Sonstiges |
-|---|---|---|---|---|
-| Füttern (🍖) | +30 | – | – | `mode = 'eat'` für 1,8s |
-| Streicheln (❤️) | – | +15 | – | Herzen, `mode` unverändert |
-| Spielen (🎮) | – | +25 | −15 | Herzen, `mode = 'held'` für 1,2s |
-| Kurzer Klick auf Grumpy | – | +5 | – | zeigt einen Spruch (`pickPhrase()`) |
-| Werfen (kräftig, `speed > 300`) | – | – | – | nur Sound/Sprechblase, keine Stat-Wirkung |
+| Aktion | Hunger | Laune | Energie | Sauberkeit | Sonstiges |
+|---|---|---|---|---|---|
+| Füttern (🍖) | +30 | – | – | – | `mode = 'eat'` für 1,8s |
+| Streicheln (❤️) | – | +15 | – | – | Herzen, `mode` unverändert |
+| Spielen (🎮) | – | +25 | −15 | – | Herzen, `mode = 'held'` für 1,2s |
+| Waschen (🧼) | – | – | – | +30 | `mode = 'held'` für 1,2s |
+| Dose aufräumen (draufklicken) | – | – | – | +5 | Dose verschwindet, nur liegende (nicht fliegende) Dosen |
+| Kurzer Klick auf Grumpy | – | +5 | – | – | zeigt einen Spruch (`pickPhrase()`) |
+| Werfen (kräftig, `speed > 300`) | – | – | – | – | nur Sound/Sprechblase, keine Stat-Wirkung |
 
 Alle Werte sind auf 0–100 geclamped (`clamp()`), können also nicht über-/unterlaufen.
 
 ## Kranker Zustand
 
-`isSick()`: **Hunger < 15 ODER Laune < 15**. Energie spielt dabei keine Rolle.
+`isSick()`: **Hunger < 15 ODER Laune < 15 ODER Sauberkeit < 15**. Energie spielt dabei keine Rolle.
 
 Auswirkungen, solange krank:
 - Sprite zeigt `FRAMES.sick` (traurige Augen, keine Wangenröte) statt Idle/Walk — überschreibt
@@ -86,17 +91,18 @@ Rechtsklick auf Grumpy öffnet keinen vertikalen Stack mehr, sondern ein Radialm
 exakt um Grumpys Sprite-Mittelpunkt zentriert ist (`--sprite-center-y`, neu berechnet bei jedem
 Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
 
-- Vier Buttons sitzen direkt auf dem Ring: Füttern (NW), Outfit (NO), Streicheln (SO), Spielen (SW).
-  Outfit und Spielen haben nachträglich die Plätze getauscht, damit das Outfit-Flyout nach
-  oben/rechts statt nach unten/links aufklappt (weniger Gefahr, am Bildschirmrand abgeschnitten
-  zu werden).
-- Die drei Stats werden nicht mehr als Balken mit Prozentzahl dargestellt, sondern als kompakte
-  3-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie). Reine Deckkraft-Punkte waren nicht
-  ablesbar genug — jeder Punkt ist jetzt ein kleiner Füllstandskreis (`conic-gradient`, gefüllter
-  Anteil in der Statfarbe, Rest neutral-grau, siehe `setStatDot()`), der den Wert auf einen Blick
-  zeigt, plus Tooltip mit der exakten Prozentzahl.
-- Der Outfit-Button öffnet dieselbe Kategorien-Flyout wie zuvor (Kopf/Brille/Hals), jetzt als eigene
-  Box oberhalb/rechts des NO-Buttons statt in der vertikalen Spalte.
+- Fünf Buttons sitzen auf/um den Ring: Füttern (NW), Outfit (NO), Streicheln (SO), Spielen (SW),
+  Waschen (S, direkt unten — die vier Diagonalen waren schon belegt).
+- Die vier Stats werden nicht als Balken mit Prozentzahl dargestellt, sondern als kompakte
+  4-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie/Sauberkeit). Reine Deckkraft-Punkte
+  waren nicht ablesbar genug — jeder Punkt ist ein kleiner Füllstandskreis (`conic-gradient`,
+  gefüllter Anteil in der Statfarbe, Rest neutral-grau, siehe `setStatDot()`), der den Wert auf
+  einen Blick zeigt, plus Tooltip mit der exakten Prozentzahl.
+- Der Outfit-Button öffnet einen Kategorie-Baum statt einer Flyout-Box: 3 Kategorie-Knoten
+  (Kopf/Brille/Hals) in fester Reihenfolge, jeder zeigt das aktuell ausgerüstete Item oder bleibt
+  leer; Klick auf einen Knoten klappt dessen eigenen Item-Ast auf (Akkordeon). Wächst nach rechts,
+  Sprechblase wird währenddessen ausgeblendet (`.suppressed`-Klasse), da sie sonst am selben
+  Fleck kollidieren würde.
 
 ## Sonderzustände ohne direkten Stat-Bezug
 
@@ -106,6 +112,15 @@ Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
   aus `GRUMPY_PHRASES` statt der neutralen `IDLE_PHRASES` — nur wenn Grumpy weder hungrig (< 25)
   noch traurig (< 25) ist, also nicht mit den Not-Sprüchen konkurriert.
 
+## Litter (Dosen)
+
+Grumpy trinkt gelegentlich grundlos eine Dose (`BEER_CHANCE`, rollt bei jedem Random-Sprech-Tick)
+und wirft sie danach weg statt sie abzulegen — fliegt mit Drehung durch die Luft, prallt 1-2x ab,
+bleibt liegen wie sie zur Ruhe kommt (auch seitlich). Max. `MAX_LITTER = 6` Dosen gleichzeitig,
+älteste fliegt raus. Herumliegende Dosen senken die Sauberkeit zusätzlich zum passiven Verfall
+(s.o.) und lassen sich durch Anklicken entfernen (+5 Sauberkeit pro Dose). Nicht persistiert —
+nach einem Neustart sind alle Dosen weg, auch wenn die Sauberkeit selbst gespeichert bleibt.
+
 ## Persistenz
 
 Alle Stats inkl. `careMinutes` und ein Zeitstempel (`lastSaved`) landen in
@@ -113,4 +128,5 @@ Alle Stats inkl. `careMinutes` und ein Zeitstempel (`lastSaved`) landen in
 `ipcMain.on('save-stats', ...)`). Beim nächsten Start wird der Verfall für die Offline-Zeit
 nachgeholt (linear über die vergangenen 6s-Ticks approximiert, siehe `loadPersistedStats()`) —
 `careMinutes` bleibt dabei unverändert, da während des Verfall-Nachholens keine "gute Pflege"
-stattgefunden hat.
+stattgefunden hat. Für Sauberkeit wird dabei nur der passive Verfall nachgeholt (ohne den
+Dosen-Aufschlag, da Litter selbst nicht gespeichert wird).

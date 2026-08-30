@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <canvas id="litter-canvas"></canvas>
   <div id="pet-wrapper">
     <div id="bubble" class="hidden"></div>
     <canvas id="pet-canvas"></canvas>
@@ -16,12 +17,14 @@
         <div class="radial-dot" id="dot-hunger" title="Hunger"></div>
         <div class="radial-dot" id="dot-mood" title="Laune"></div>
         <div class="radial-dot" id="dot-energy" title="Energie"></div>
+        <div class="radial-dot" id="dot-hygiene" title="Sauberkeit"></div>
         <span class="pixel-label" id="stats-label">Lvl 1</span>
       </div>
       <div class="radial-btn dir-nw" id="btn-feed" title="Füttern">🍖</div>
       <div class="radial-btn dir-ne" id="btn-outfit" title="Outfit">🧥</div>
       <div class="radial-btn dir-se" id="btn-pet" title="Streicheln">❤️</div>
       <div class="radial-btn dir-sw" id="btn-play" title="Spielen">🎮</div>
+      <div class="radial-btn dir-s" id="btn-wash" title="Waschen">🧼</div>
       <div id="outfit-tree">
         <div class="h-connector"></div>
         <div class="cat-group">
@@ -55,8 +58,9 @@
       <button class="debug-btn" data-debug="feed">Füttern</button>
       <button class="debug-btn" data-debug="play">Spielen</button>
       <button class="debug-btn" data-debug="pet">Streicheln</button>
+      <button class="debug-btn" data-debug="wash">Waschen</button>
       <button class="debug-btn" data-debug="throw">Werfen</button>
-      <button class="debug-btn" data-debug="beer">Bier</button>
+      <button class="debug-btn" data-debug="beer">Dose</button>
     </div>
     <div class="debug-section">
       <button class="debug-btn" data-debug="sick">Kritisch</button>

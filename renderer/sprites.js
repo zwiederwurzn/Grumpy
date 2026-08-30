@@ -10,7 +10,102 @@ const COLORS = {
   M: '#7a3b1e', // offener Mund
   C: '#c0392b', // Schal
   H: '#e35c94', // Kronen-Edelstein (Pink)
+  Z: '#8ecae6', // Schlaf-Symbol (Zzz)
+  W: '#5ec8f2', // Schweißtropfen-Symbol (krank/hungrig)
 };
+
+// Schweißtropfen-Symbol als Pixel-Tropfen statt 💧-Emoji, s. "Keine Emojis"-Regel in CLAUDE.md.
+// Spitze oben, runde Unterseite (symmetrisch aus halfWidths pro Zeile aufgebaut).
+const SICK_ROWS = [
+  '....W....',
+  '...WWW...',
+  '..WWWWW..',
+  '.WWWWWWW.',
+  'WWWWWWWWW',
+  'WWWWWWWWW',
+  '.WWWWWWW.',
+  '..WWWWW..',
+];
+
+// Zeichnet den Tropfen mit seiner Unterkante bei (originX + GRID_WIDTH*scale*0.8, originY -
+// scale*0.4 + bob) — dieselbe Position/xFrac wie der bisherige drawIcon()-Aufruf, nur größer
+// (iconScale = 0.6*scale statt textbasiert ~1.8*scale Zeilenhöhe) und als echtes Pixel-Raster.
+function drawSickIcon(ctx, originX, originY, scale, tick) {
+  const iconScale = scale * 0.6;
+  const bob = Math.sin(tick / 6) * 2;
+  const width = SICK_ROWS[0].length * iconScale;
+  const anchorX = originX + GRID_WIDTH * scale * 0.8 - width / 2;
+  const anchorY = originY - scale * 0.4 + bob - SICK_ROWS.length * iconScale;
+  for (let row = 0; row < SICK_ROWS.length; row++) {
+    const line = SICK_ROWS[row];
+    for (let col = 0; col < line.length; col++) {
+      if (line[col] === '.') continue;
+      ctx.fillStyle = COLORS.W;
+      ctx.fillRect(anchorX + col * iconScale, anchorY + row * iconScale, iconScale, iconScale);
+    }
+  }
+}
+
+// Aufsteigende Zzz-Kaskade (Variante "Groß & fett" aus dem Mockup) statt 💤-Emoji, s.
+// "Keine Emojis als Grafik-Ersatz"-Regel in CLAUDE.md. Eigene, feinere Pixelgröße als der
+// Körper (halbe Zellgröße, s. drawSleepIcon()), da das 22x13-Raster bei voller Körper-Skalierung
+// riesig neben dem nur 12 Spalten breiten Körper wirken würde.
+const SLEEP_ROWS = [
+  '.............ZZZZZZZZZ',
+  '....................ZZ',
+  '...................ZZ.',
+  '..................ZZ..',
+  '......ZZZZZZ.....ZZ...',
+  '..........ZZ...ZZ.....',
+  '.........ZZ...ZZ......',
+  '........ZZ...ZZ.......',
+  '......ZZ.....ZZZZZZZZZ',
+  'ZZZZ..ZZZZZZ..........',
+  '...Z..................',
+  '..Z...................',
+  'ZZZZ..................',
+];
+
+// Zeichnet die Zzz-Kaskade mit ihrer untersten Zeile bei (anchorX, anchorY) — wächst wie im
+// Mockup nach oben rechts (großes Z oben, kleines Z unten links, ansteigend). Leichtes
+// Auf-und-Ab wie beim bisherigen Emoji-Icon.
+function drawSleepIcon(ctx, originX, originY, scale, tick) {
+  const iconScale = scale / 2;
+  const bob = Math.sin(tick / 6) * 2;
+  const anchorX = originX + GRID_WIDTH * scale * 0.55;
+  const anchorY = originY - scale * 1.5 + bob;
+  const bottomRow = SLEEP_ROWS.length - 1;
+  for (let row = 0; row < SLEEP_ROWS.length; row++) {
+    const line = SLEEP_ROWS[row];
+    for (let col = 0; col < line.length; col++) {
+      if (line[col] === '.') continue;
+      ctx.fillStyle = COLORS.Z;
+      ctx.fillRect(anchorX + col * iconScale, anchorY - (bottomRow - row) * iconScale, iconScale, iconScale);
+    }
+  }
+}
+
+// Getränkedose als echte Bilddatei statt Farb-Raster (Grumpy-Projekt-Regel: keine Emojis, aber
+// für Detailgrad wie Farbverläufe/feine Schattierung reicht das Zeichen-Raster-System nicht —
+// dafür gibt's jetzt renderer/assets/*.png, per <img> geladen und mit drawImage() gezeichnet).
+// canImage.src ist relativ zu index.html (renderer/), zeigt also auf renderer/assets/can.png.
+// Bis die Datei existiert, zeichnet drawCan() einfach nichts (kein Crash, kein Platzhalter).
+const canImage = new Image();
+canImage.src = 'assets/can.png';
+
+// Zeichnet die Dose zentriert um (x, y) mit der gewünschten Ziel-Höhe (Breite ergibt sich aus
+// dem Seitenverhältnis der Bilddatei), optional gedreht (Radiant) — dieselbe Grafik dient sowohl
+// für "steht"/"wird gehalten" (rotation 0) als auch für "liegt auf der Seite" (±90°) oder jede
+// Zwischenposition während des Wurfs.
+function drawCan(ctx, x, y, height, rotation = 0) {
+  if (!canImage.complete || canImage.naturalWidth === 0) return;
+  const width = height * (canImage.naturalWidth / canImage.naturalHeight);
+  ctx.save();
+  ctx.translate(x, y);
+  if (rotation) ctx.rotate(rotation);
+  ctx.drawImage(canImage, -width / 2, -height / 2, width, height);
+  ctx.restore();
+}
 
 const BODY_ROWS = [
   '....BBBB....',
@@ -150,4 +245,4 @@ function drawAccessories(ctx, originX, originY, scale, { hat, glasses, scarf, su
   }
 }
 
-module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories };
+module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon };
