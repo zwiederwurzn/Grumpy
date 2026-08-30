@@ -3,13 +3,12 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Farbvarianten pro Kostüm statt nur 1 Design je Slot
-- [ ] Wenn ich ihn rumwerfe Blinzelt er danach 5x. Blinzeln soll nur random auftreten und eher selten
 - [ ] Schlafen schicken | verbraucht keine Stats | soll dafür da sein, wenn man vom PC länger weggeht | oder hast du hier eine bessere Idee?
 
 ## Backlog (später, zum Schluss)
 - [ ] Achievements/Erfolge (z.B. "10x gefüttert", "3 Tage nicht krank gewesen")
 - [ ] Mehrere Haustiere gleichzeitig / Haustier-Wechsel / Pinguin
+- [ ] Farbvarianten pro Kostüm statt nur 1 Design je Slot
 
 
 ## In Arbeit
@@ -34,6 +33,9 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Bugfix: Blinzeln war durch feste 350ms-Alternation dauerhaft (50/50) statt selten — jetzt
+      eigener `blinking`-State, zufällig alle 3–9s, kurzer ~150ms-Blinzler
+      (`renderer/sprites.js`, `renderer/pet.js`)
 - [x] Streicheln umgebaut auf echtes Drüberstreichen mit Hand-Cursor statt Instant-Klick, bis zu
       16 Laune je nach Streichel-Menge (statt fest 15) — Spielen bleibt bewusst unverändert
       (`renderer/pet.js`, `renderer/style.css`, `docs/STATS.md`)

@@ -438,8 +438,27 @@ function framesForMode() {
   if (mode === 'sleep') return FRAMES.sleep;
   if (isSick()) return FRAMES.sick;
   if (mode === 'walk') return FRAMES.walk;
+  if (blinking) return FRAMES.blink;
   return FRAMES.idle;
 }
+
+// Seltenes, zufälliges Blinzeln statt der alten festen 350ms-Alternation (die sah nach
+// Dauer-Blinzeln aus, besonders auffällig direkt nach der Landung eines Wurfs). Nur im
+// idle-Zustand, kurze Dauer.
+let blinking = false;
+function scheduleBlink() {
+  const delay = 3000 + Math.random() * 6000;
+  setTimeout(() => {
+    if (mode === 'idle') {
+      blinking = true;
+      setTimeout(() => {
+        blinking = false;
+      }, 150);
+    }
+    scheduleBlink();
+  }, delay);
+}
+scheduleBlink();
 
 // `minDuration` ist ein Mindestwert, keine feste Dauer: lange Sprüche (v.a. GRUMPY_PHRASES,
 // bis zu 81 Zeichen) wurden bei den bisherigen festen 1200-1500ms an manchen Aufrufstellen

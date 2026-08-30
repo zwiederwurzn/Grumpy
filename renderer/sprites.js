@@ -175,7 +175,11 @@ function buildFrame({ blink = false, eating = false, feet = 'A', sad = false } =
 }
 
 const FRAMES = {
-  idle: [buildFrame({ feet: 'A' }), buildFrame({ feet: 'A', blink: true })],
+  // Bewusst nur 1 Frame — vorher wechselte idle alle 350ms fix zwischen offen/blinzelnd
+  // (dauerhaftes 50/50-Blinzeln statt "selten"). Das eigentliche Blinzeln ist jetzt ein
+  // seltenes, zufälliges Extra (s. FRAMES.blink + blinking-State in pet.js).
+  idle: [buildFrame({ feet: 'A' })],
+  blink: [buildFrame({ feet: 'A', blink: true })],
   walk: [buildFrame({ feet: 'A' }), buildFrame({ feet: 'B' })],
   eat: [buildFrame({ feet: 'A', eating: true }), buildFrame({ feet: 'A' })],
   held: [buildFrame({ feet: 'A', blink: false })],

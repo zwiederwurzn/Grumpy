@@ -2,6 +2,16 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (20)
+
+**Bugfix: Blinzeln war dauerhaft (50/50), nicht selten** (`renderer/sprites.js`, `renderer/pet.js`)
+- Ursache: `FRAMES.idle` hatte 2 Frames (offen/blinzelnd), die alle 350ms fix durchgewechselt
+  wurden — also im Schnitt die Hälfte der Zeit blinzelnd, besonders auffällig direkt nach der
+  Landung eines Wurfs (sofort wieder im idle-Wechsel). `FRAMES.idle` ist jetzt nur noch 1 Frame
+  (offen), Blinzeln ist ein neues, unabhängiges `FRAMES.blink` + `blinking`-State in `pet.js`:
+  `scheduleBlink()` löst alle 3–9s (zufällig) einen kurzen ~150ms-Blinzler aus, nur im
+  idle-Zustand.
+
 ## 2026-08-30 (19)
 
 **Streicheln-Feintuning: weißer Hand-Cursor, nur noch 3 Streichel-Einheiten** (`renderer/pet.js`,
