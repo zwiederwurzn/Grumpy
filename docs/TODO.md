@@ -3,7 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Reaktion auf System-Events (Uhrzeit/Wetter/CPU-Last)
 - [ ] Zufällige Mini-Events beim Idle (nur zum Beobachten, kein Klick-Minispiel — das kam beim letzten Anlauf nicht gut an)
 - [ ] Mehrstufige Streichel-/Spiel-Kombos statt Einzelklick
 - [ ] Farbvarianten pro Kostüm statt nur 1 Design je Slot
@@ -37,6 +36,9 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Reaktion auf System-Events (Uhrzeit/CPU-Last/Wetter) — rein kosmetische Zusatz-Sprüche,
+      Wetter über Open-Meteo + IP-Standortschätzung, CPU-Last über Node `os.cpus()`
+      (`renderer/pet.js`, `docs/STATS.md`)
 - [x] Krankheit als eigenes, zufälliges Ereignis (unabhängig von den 4 Stats), heilt nur per
       Medizin (6. Radialmenü-Button, Nord, nur sichtbar solange krank), blockiert währenddessen
       das Wachstum, persistiert — Debug-Button "Krankheit" zum Testen

@@ -1,4 +1,5 @@
 const { ipcRenderer } = require('electron');
+const os = require('os');
 const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon } = require('./sprites');
 const sound = require('./sound');
 
@@ -124,6 +125,80 @@ function getMoodTrait() {
   if (avg < 30) return 'angry';
   return 'normal';
 }
+
+// Reaktion auf System-Events: Uhrzeit (lokal), CPU-Last (Node `os`-Modul, geht direkt im
+// Renderer wegen nodeIntegration:true in main.js) und Wetter (IP-basierte Standortschätzung +
+// Open-Meteo, beides ohne API-Key). Alle drei sind rein kosmetische Zusatz-Sprüche, die in
+// pickPhrase() in einen gemeinsamen "Flavor-Pool" einfließen — kein Eingriff in Stats/Mechanik.
+const MORNING_PHRASES = ['Guten Morgen. Oder auch nicht.', 'Schon wach? Ich wollte noch schlafen.', 'Kaffee für dich, nichts für mich.'];
+const EVENING_PHRASES = ['Der Tag war lang.', 'Bald ist Bettzeit.', 'Noch wach? Ich auch, leider.'];
+
+const CPU_LOAD_THRESHOLD = 0.7;
+const CPU_PHRASES = [
+  'Dein Lüfter klingt wie ein Flugzeug.',
+  'Was rechnest du denn da so verzweifelt?',
+  'Dein PC schwitzt mehr als du beim Sport.',
+  'CPU im Vollausschlag. Beeindruckend nutzlos, wahrscheinlich.',
+];
+let lastCpuTimes = os.cpus();
+let cpuLoad = 0;
+function sampleCpuLoad() {
+  const cpus = os.cpus();
+  let idleDiff = 0;
+  let totalDiff = 0;
+  cpus.forEach((cpu, i) => {
+    const prev = (lastCpuTimes[i] || cpu).times;
+    const cur = cpu.times;
+    const prevTotal = prev.user + prev.nice + prev.sys + prev.idle + prev.irq;
+    const curTotal = cur.user + cur.nice + cur.sys + cur.idle + cur.irq;
+    totalDiff += curTotal - prevTotal;
+    idleDiff += cur.idle - prev.idle;
+  });
+  lastCpuTimes = cpus;
+  cpuLoad = totalDiff > 0 ? 1 - idleDiff / totalDiff : 0;
+}
+setInterval(sampleCpuLoad, 10000);
+
+const WEATHER_PHRASES = {
+  clear: ['Schön da draußen. Ich bleib trotzdem hier.', 'Sonne scheint. Mir egal.'],
+  cloudy: ['Grau draußen. Passt zu meiner Laune.', 'Wolken, wie immer.'],
+  fog: ['Neblig heute. Passend.', 'Ich seh sowieso nur Pixel.'],
+  rain: ['Regnet draußen. Gut, dass ich drinnen bin.', 'Hörst du den Regen? Ich nicht, ich hab keine Ohren.'],
+  snow: ['Schnee! Nicht, dass mich das kalt lässt — bin ja nur Pixel.', 'Draußen schneit\'s, hier drin ist\'s mir egal.'],
+  storm: ['Gewitter da draußen. Dramatisch, wie du.', 'Blitz und Donner. Passt zur Stimmung.'],
+};
+let currentWeather = null; // null | 'clear' | 'cloudy' | 'fog' | 'rain' | 'snow' | 'storm'
+const WEATHER_REFRESH_MS = 30 * 60 * 1000;
+
+function classifyWeatherCode(code) {
+  if (code === undefined || code === null) return null;
+  if (code === 0) return 'clear';
+  if (code <= 3) return 'cloudy';
+  if (code === 45 || code === 48) return 'fog';
+  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return 'rain';
+  if ((code >= 71 && code <= 77) || (code >= 85 && code <= 86)) return 'snow';
+  if (code >= 95) return 'storm';
+  return null;
+}
+
+// Scheitert bewusst still (offline, Standort nicht bestimmbar, Dienst nicht erreichbar) — Wetter
+// ist rein kosmetisch, currentWeather bleibt dann einfach null und fließt nicht in die Sprüche ein.
+async function refreshWeather() {
+  try {
+    const geoRes = await fetch('https://ipapi.co/json/');
+    const geo = await geoRes.json();
+    if (!geo || geo.latitude === undefined || geo.longitude === undefined) return;
+    const weatherRes = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${geo.latitude}&longitude=${geo.longitude}&current_weather=true`
+    );
+    const weatherData = await weatherRes.json();
+    currentWeather = classifyWeatherCode(weatherData.current_weather && weatherData.current_weather.weathercode);
+  } catch (e) {
+    currentWeather = null;
+  }
+}
+refreshWeather();
+setInterval(refreshWeather, WEATHER_REFRESH_MS);
 
 // Grundloses Softdrink-Idle-Event: rollt bei jedem Random-Sprech-Tick statt eines normalen
 // Spruchs, wirft danach die Dose weg statt sie nur abzulegen — sie fliegt mit Drehung durch
@@ -449,12 +524,28 @@ async function loadPersistedStats() {
   syncOutfitTree();
 }
 
+const SYSTEM_EVENT_CHANCE = 0.2;
+
 function pickPhrase() {
   if (stats.hunger < 25) return HUNGRY_PHRASES[Math.floor(Math.random() * HUNGRY_PHRASES.length)];
   if (stats.mood < 25) return SAD_PHRASES[Math.floor(Math.random() * SAD_PHRASES.length)];
   const trait = getMoodTrait();
   if (trait === 'happy') return HAPPY_PHRASES[Math.floor(Math.random() * HAPPY_PHRASES.length)];
   if (trait === 'angry') return ANGRY_PHRASES[Math.floor(Math.random() * ANGRY_PHRASES.length)];
+
+  // System-Events (Uhrzeit/CPU-Last/Wetter) fließen als gemeinsamer Zusatz-Pool ein, statt
+  // eigene Prioritätsstufen zu bekommen — bleibt so ein seltener Farbtupfer statt den
+  // bestehenden Grundlos-Sprüchen (GRUMPY_PHRASES/IDLE_PHRASES) den Rang abzulaufen.
+  const flavorPool = [];
+  if (currentWeather && WEATHER_PHRASES[currentWeather]) flavorPool.push(...WEATHER_PHRASES[currentWeather]);
+  if (cpuLoad > CPU_LOAD_THRESHOLD) flavorPool.push(...CPU_PHRASES);
+  const hour = new Date().getHours();
+  if (hour >= 7 && hour < 10) flavorPool.push(...MORNING_PHRASES);
+  else if (hour >= 19 && hour < 23) flavorPool.push(...EVENING_PHRASES);
+  if (flavorPool.length && Math.random() < SYSTEM_EVENT_CHANCE) {
+    return flavorPool[Math.floor(Math.random() * flavorPool.length)];
+  }
+
   if (Math.random() < GRUMPY_CHANCE) return GRUMPY_PHRASES[Math.floor(Math.random() * GRUMPY_PHRASES.length)];
   return IDLE_PHRASES[Math.floor(Math.random() * IDLE_PHRASES.length)];
 }
@@ -1071,6 +1162,9 @@ function runDebugAction(action) {
   else if (action === 'toggle-crown') debugToggleAccessory('crown');
   else if (action === 'beer') triggerBeer();
   else if (action === 'toggle-ill') debugToggleIllness();
+  else if (action === 'sysinfo') {
+    showBubble(`Wetter: ${currentWeather || '?'} · CPU: ${Math.round(cpuLoad * 100)}% · Std: ${new Date().getHours()}`, 4000);
+  }
   else if (action === 'reset') debugReset();
 }
 

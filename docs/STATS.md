@@ -132,6 +132,24 @@ Persönlichkeit — die greift nur, wenn kein akuter Notfall vorliegt. Rein aus 
 Stat-Durchschnitt abgeleitet, kein eigener persistenter Zustand — ändert sich also unmittelbar
 mit der Pflege, nicht einmalig fixiert.
 
+## System-Events (Uhrzeit/CPU-Last/Wetter)
+
+Rein kosmetische Zusatz-Sprüche, kein Eingriff in Stats/Mechanik. Fließen in `pickPhrase()` als
+gemeinsamer "Flavor-Pool" ein: mit `SYSTEM_EVENT_CHANCE = 0.2` wird — wenn mindestens eine der
+drei Bedingungen zutrifft — ein Spruch aus dem zutreffenden Pool statt der normalen
+Grundlos-Sprüche gezeigt. Läuft erst nach den Hungrig-/Traurig-/Persönlichkeits-Prioritäten.
+
+- **Uhrzeit**: `MORNING_PHRASES` (7–10 Uhr), `EVENING_PHRASES` (19–23 Uhr), lokale Zeit.
+- **CPU-Last**: `sampleCpuLoad()` sampelt alle 10s über Node `os.cpus()` (Delta zwischen zwei
+  Messungen, da `os.loadavg()` unter Windows immer `0` liefert) — bei `cpuLoad > 0.7` kommen
+  `CPU_PHRASES` dazu.
+- **Wetter**: `refreshWeather()` holt alle 30 Minuten Standort per IP (`ipapi.co`, kein Key) und
+  aktuelles Wetter darüber (`api.open-meteo.com`, kein Key), klassifiziert den WMO-Wettercode in
+  `clear`/`cloudy`/`fog`/`rain`/`snow`/`storm` (`classifyWeatherCode()`). Scheitert bewusst still
+  bei Offline/Fehlern — `currentWeather` bleibt dann `null` und fließt einfach nicht ein.
+- Debug-Button "System-Info" zeigt den aktuellen internen Stand (Wetter/CPU-%/Stunde) als
+  Sprechblase, da die drei sonst schwer zu verifizieren sind (netzwerk-/zeitabhängig).
+
 ## Krankheit (`stats.isIll`)
 
 Eigenes, von den 4 Stats unabhängiges Ereignis — bewusst kein Umdeuten des bestehenden

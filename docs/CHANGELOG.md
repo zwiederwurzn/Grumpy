@@ -2,6 +2,23 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (16)
+
+**Reaktion auf System-Events: Uhrzeit, CPU-Last, Wetter** (`renderer/pet.js`, `docs/STATS.md`)
+- Alle drei rein kosmetisch (nur Sprüche, kein Eingriff in Stats/Mechanik, wie gewünscht), fließen
+  in `pickPhrase()` als gemeinsamer "Flavor-Pool" ein (`SYSTEM_EVENT_CHANCE = 0.2`), nach den
+  Hungrig-/Traurig-/Persönlichkeits-Prioritäten, vor den bestehenden Grundlos-Sprüchen.
+- **Uhrzeit**: `MORNING_PHRASES`/`EVENING_PHRASES` je nach lokaler Stunde.
+- **CPU-Last**: `sampleCpuLoad()` alle 10s über Node `os.cpus()`-Zeiten-Delta (nicht
+  `os.loadavg()` — liefert unter Windows immer `0`), `CPU_PHRASES` ab `cpuLoad > 0.7`. Geht direkt
+  im Renderer ohne IPC, da `main.js` `nodeIntegration:true`/`contextIsolation:false` setzt.
+- **Wetter**: IP-basierte Standortschätzung (`ipapi.co`) + Open-Meteo (`api.open-meteo.com`),
+  beides ohne API-Key, alle 30 Minuten aktualisiert. WMO-Wettercode → `clear`/`cloudy`/`fog`/
+  `rain`/`snow`/`storm` (`classifyWeatherCode()`). Scheitert bewusst still bei Offline/Fehlern,
+  `currentWeather` bleibt dann `null`.
+- Neuer Debug-Button "System-Info" zeigt aktuellen internen Stand (Wetter/CPU-%/Stunde) als
+  Sprechblase — sonst schwer verifizierbar, da netzwerk-/zeitabhängig.
+
 ## 2026-08-30 (15)
 
 **Krankheit als eigenes Ereignis, heilt nur per Medizin** (`renderer/index.html`,
