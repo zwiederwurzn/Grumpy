@@ -322,8 +322,8 @@ let strokeLastX = 0;
 let strokeAccum = 0;
 let petStrokeCount = 0;
 const STROKE_UNIT_PX = 18; // Mausbewegung in px pro gezählter Streichel-Einheit
-const MAX_PET_STROKES = 8;
-const PET_STROKE_MOOD = 2; // pro Einheit, bis zu MAX_PET_STROKES * PET_STROKE_MOOD = 16 gesamt
+const MAX_PET_STROKES = 3;
+const PET_STROKE_MOOD = 5; // pro Einheit, 3 * 5 = 15 gesamt — genau die alte Instant-Belohnung
 let dragging = false;
 let dragOffsetX = 0;
 let dragOffsetY = 0;

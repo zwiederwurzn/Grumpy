@@ -2,6 +2,17 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (19)
+
+**Streicheln-Feintuning: weißer Hand-Cursor, nur noch 3 Streichel-Einheiten** (`renderer/pet.js`,
+`renderer/style.css`)
+- `MAX_PET_STROKES` 8 → 3, `PET_STROKE_MOOD` 2 → 5 — 3 × 5 = 15, exakt die alte feste Belohnung,
+  nur jetzt auf 3 Einheiten verteilt statt auf 8.
+- Cursor von einem Emoji (✋, farbig) auf ein einfaches weißes Inline-SVG mit schwarzem Rand
+  umgestellt (Palm + 4 Finger + Daumen als abgerundete Rechtecke) — Emoji-Zeichen lassen sich
+  nicht per CSS einfärben (eigene Farbtabelle in den meisten Emoji-Fonts), ein Vektor-Symbol
+  schon. Passt jetzt auch optisch besser zum harten Schwarz/Weiß-Stil der restlichen Buttons.
+
 ## 2026-08-30 (18)
 
 **Streicheln: echtes Drüberstreichen statt Instant-Klick** (`renderer/pet.js`, `renderer/style.css`,

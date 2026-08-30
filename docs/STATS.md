@@ -41,11 +41,12 @@ Alle Werte sind auf 0–100 geclamped (`clamp()`), können also nicht über-/unt
 ## Streicheln: Drüberstreichen statt Klick
 
 Klick auf "Streicheln" gibt keine Instant-Belohnung mehr, sondern versetzt Grumpy in einen
-Petting-Mode (`startPetting()`): Hand-Cursor über dem Canvas (eigene `.petting`-Klasse in
-`style.css`, bewusst anders als der grab/grabbing-Cursor fürs Werfen). Erst tatsächliches
+Petting-Mode (`startPetting()`): weißer Hand-Cursor über dem Canvas (eigene `.petting`-Klasse in
+`style.css`, einfaches Inline-SVG statt Emoji — Emoji-Zeichen lassen sich nicht per CSS
+einfärben, bewusst anders als der grab/grabbing-Cursor fürs Werfen). Erst tatsächliches
 Ziehen der Maus über ihn zählt — je `STROKE_UNIT_PX = 18` px zurückgelegter Mausbewegung eine
-"Streichel-Einheit" (`applyPetStroke()`), bis zu `MAX_PET_STROKES = 8` × `PET_STROKE_MOOD = 2`
-= 16 Laune gesamt (leicht mehr als die alte feste Belohnung von 15). Session endet bei Loslassen
+"Streichel-Einheit" (`applyPetStroke()`), bis zu `MAX_PET_STROKES = 3` × `PET_STROKE_MOOD = 5`
+= 15 Laune gesamt (genau die alte feste Belohnung, nur jetzt auf 3 Einheiten verteilt). Session endet bei Loslassen
 der Maus oder nach 10s Inaktivität ohne Streicheln (Sicherheitsnetz gegen hängenbleibenden
 Petting-Mode). Bewusst getrennt vom Wurf-Drag-System (`dragging`/`dragStart` usw.) — beide nutzen
 mousedown/mousemove/mouseup auf demselben Canvas, `pettingMode`/`stroking` verzweigen VOR der
