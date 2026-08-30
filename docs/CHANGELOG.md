@@ -2,6 +2,27 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (15)
+
+**Krankheit als eigenes Ereignis, heilt nur per Medizin** (`renderer/index.html`,
+`renderer/style.css`, `renderer/pet.js`, `docs/STATS.md`)
+- Neues `stats.isIll`, bewusst getrennt vom bestehenden Schwellenwert-"kranken"-Zustand (irgendein
+  Stat < 15, heilt von selbst) — zweiter, unabhängiger Auslöser für denselben Sprite-/Icon-Zustand
+  (`isSick()` um `|| stats.isIll` erweitert).
+- Rollt zufällig bei jedem Random-Sprech-Tick wie der Bier-Gag (`ILL_CHANCE = 0.08`,
+  `maybeGetIll()`), nur wenn noch nicht krank.
+- **Heilt nicht von selbst**: neuer 6. Radialmenü-Button "Medizin" (💊, Position Nord, symmetrisch
+  zu Waschen im Süden) — anders als die anderen fünf Buttons nur sichtbar, solange `stats.isIll`
+  (`syncMedicineButton()`, `style.display` statt einer neuen CSS-Klasse). `cureIllness()` setzt
+  zurück.
+- **Blockiert das Wachstum**: `careMinutes`-Zähler läuft in der Verfall-Loop trotz guter Stats
+  nicht weiter, solange `isIll` aktiv ist — sonst hätte die Krankheit keine echten Konsequenzen
+  gehabt, nur einen anderen Sprite.
+- **Persistiert** (läuft über das bestehende `{...stats}`-Spreading in `saveStats()` mit,
+  `loadPersistedStats()` restauriert es) — ein Neustart der App darf nicht kostenlos heilen.
+- Neuer Debug-Button "Krankheit" (`debugToggleIllness()`) zum Testen ohne auf den Zufall zu warten.
+- Nord-Position könnte knapp an `#radial-stats` (−90px) heranreichen, nicht visuell gegengetestet.
+
 ## 2026-08-30 (14)
 
 **Persönlichkeit aus dem Pflegeverhalten: Happy/Normal/Angry** (`renderer/pet.js`, `docs/STATS.md`)

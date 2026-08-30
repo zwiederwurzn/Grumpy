@@ -40,7 +40,9 @@ Alle Werte sind auf 0–100 geclamped (`clamp()`), können also nicht über-/unt
 
 ## Kranker Zustand
 
-`isSick()`: **Hunger < 15 ODER Laune < 15 ODER Sauberkeit < 15**. Energie spielt dabei keine Rolle.
+`isSick()`: **Hunger < 15 ODER Laune < 15 ODER Sauberkeit < 15 ODER `stats.isIll`**. Energie
+spielt dabei keine Rolle. Die ersten drei heilen von selbst, sobald der jeweilige Stat wieder
+steigt — `isIll` (echte Krankheit, s. eigener Abschnitt unten) dagegen nicht, die braucht Medizin.
 
 Auswirkungen, solange krank:
 - Sprite zeigt `FRAMES.sick` (traurige Augen, keine Wangenröte) statt Idle/Walk — überschreibt
@@ -91,8 +93,9 @@ Rechtsklick auf Grumpy öffnet keinen vertikalen Stack mehr, sondern ein Radialm
 exakt um Grumpys Sprite-Mittelpunkt zentriert ist (`--sprite-center-y`, neu berechnet bei jedem
 Wachstumsschritt in `setScale()`/`updateRadialAnchor()`):
 
-- Fünf Buttons sitzen auf/um den Ring: Füttern (NW), Outfit (NO), Streicheln (SO), Spielen (SW),
-  Waschen (S, direkt unten — die vier Diagonalen waren schon belegt).
+- Fünf Buttons sitzen dauerhaft auf/um den Ring: Füttern (NW), Outfit (NO), Streicheln (SO),
+  Spielen (SW), Waschen (S, direkt unten — die vier Diagonalen waren schon belegt). Ein sechster,
+  Medizin (N, direkt oben), ist nur sichtbar, solange Grumpy krank ist (`stats.isIll`).
 - Die vier Stats werden nicht als Balken mit Prozentzahl dargestellt, sondern als kompakte
   4-Punkte-Anzeige oberhalb des Rings (Hunger/Laune/Energie/Sauberkeit). Reine Deckkraft-Punkte
   waren nicht ablesbar genug — jeder Punkt ist ein kleiner Füllstandskreis (`conic-gradient`,
@@ -128,6 +131,21 @@ Hungrig-/Traurig-Sprüche (Hunger bzw. Laune < 25) haben weiterhin Priorität vo
 Persönlichkeit — die greift nur, wenn kein akuter Notfall vorliegt. Rein aus dem laufenden
 Stat-Durchschnitt abgeleitet, kein eigener persistenter Zustand — ändert sich also unmittelbar
 mit der Pflege, nicht einmalig fixiert.
+
+## Krankheit (`stats.isIll`)
+
+Eigenes, von den 4 Stats unabhängiges Ereignis — bewusst kein Umdeuten des bestehenden
+Schwellenwert-"kranken"-Zustands, sondern ein zweiter, unabhängiger Auslöser für denselben
+Sprite-/Icon-Zustand.
+
+- Rollt zufällig bei jedem Random-Sprech-Tick (`ILL_CHANCE = 0.08`, wie der Bier-Gag), nur wenn
+  Grumpy nicht schon krank ist.
+- Heilt **nicht von selbst** — nur die Medizin-Aktion (6. Radialmenü-Button, Position Nord,
+  nur sichtbar solange `stats.isIll`) setzt sie zurück.
+- Blockiert währenddessen das Wachstum: der `careMinutes`-Zähler läuft trotz guter Stats nicht
+  weiter, solange `isIll` aktiv ist.
+- Wird persistiert (`stats.isIll` läuft über das bestehende `{...stats}`-Spreading mit) — ein
+  Neustart der App heilt also nicht kostenlos.
 
 ## Litter (Dosen)
 

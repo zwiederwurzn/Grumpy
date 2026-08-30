@@ -44,6 +44,7 @@ const btnFeed = document.getElementById('btn-feed');
 const btnPlay = document.getElementById('btn-play');
 const btnPet = document.getElementById('btn-pet');
 const btnWash = document.getElementById('btn-wash');
+const btnMedicine = document.getElementById('btn-medicine');
 const accessoryButtons = Array.from(document.querySelectorAll('.accessory'));
 const btnOutfit = document.getElementById('btn-outfit');
 const outfitTree = document.getElementById('outfit-tree');
@@ -218,7 +219,7 @@ function cleanUpCan(index) {
 }
 
 const DEFAULT_ACCESSORIES = { hat: false, glasses: false, scarf: false, sunglasses: false, crown: false };
-const stats = { hunger: 80, mood: 80, energy: 80, hygiene: 80, careMinutes: 0, accessories: { ...DEFAULT_ACCESSORIES } };
+const stats = { hunger: 80, mood: 80, energy: 80, hygiene: 80, careMinutes: 0, isIll: false, accessories: { ...DEFAULT_ACCESSORIES } };
 
 // Startwert aus window.screen (deckt sich im Single-Monitor-Fall exakt mit dem, was
 // main.js liefert); wird ggf. gleich beim Start und bei jedem Multi-Monitor-Toggle
@@ -257,7 +258,11 @@ const FLOOR_BOUNCE = 0.45;
 const LANDING_SPEED = 40; // px/s, darunter wird gelandet statt weiter geprallt
 
 function isSick() {
-  return stats.hunger < 15 || stats.mood < 15 || stats.hygiene < 15;
+  return stats.hunger < 15 || stats.mood < 15 || stats.hygiene < 15 || stats.isIll;
+}
+
+function syncMedicineButton() {
+  btnMedicine.style.display = stats.isIll ? 'flex' : 'none';
 }
 
 let debugNightOverride = null; // null = echte Uhrzeit, true/false = per Debug-Menü erzwungen
@@ -433,7 +438,9 @@ async function loadPersistedStats() {
   // Alte Spielstände ohne hygiene-Feld: bei 80 (Startwert) annehmen, dann Verfall nachholen.
   stats.hygiene = clamp((saved.hygiene === undefined ? 80 : saved.hygiene) - ticks);
   stats.careMinutes = saved.careMinutes || 0;
+  stats.isIll = !!saved.isIll;
   stats.accessories = { ...DEFAULT_ACCESSORIES, ...(saved.accessories || {}) };
+  syncMedicineButton();
   updateStatBars();
   reportStatStatus();
   applyGrowth(false);
@@ -474,10 +481,40 @@ function maybeDrinkBeer() {
   return true;
 }
 
+// Krankheit ist ein eigenes, von den 4 Stats unabhängiges Ereignis (bewusste Entscheidung, statt
+// den bestehenden Schwellenwert-"kranken" Zustand umzudeuten) — tritt zufällig auf und heilt NICHT
+// von selbst, sondern nur über die Medizin-Aktion. Blockiert währenddessen das Wachstum
+// (s. careMinutes-Gate in der Verfall-Loop) und wird persistiert, damit ein Neustart nicht als
+// kostenlose Heilung durchgeht.
+const ILL_CHANCE = 0.08;
+
+function maybeGetIll() {
+  if (dragging || stats.isIll) return false;
+  if (Math.random() >= ILL_CHANCE) return false;
+  stats.isIll = true;
+  showBubble('Mir ist gar nicht gut...', 1800);
+  syncMedicineButton();
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
+  return true;
+}
+
+function cureIllness() {
+  if (!stats.isIll) return;
+  stats.isIll = false;
+  showBubble('Geheilt!');
+  sound.playFeed();
+  syncMedicineButton();
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
+}
+
 function scheduleRandomSpeech() {
   const delay = 15000 + Math.random() * 25000;
   setTimeout(() => {
-    if (!dragging && !maybeDrinkBeer()) showBubble(pickPhrase());
+    if (!dragging && !maybeDrinkBeer() && !maybeGetIll()) showBubble(pickPhrase());
     scheduleRandomSpeech();
   }, delay);
 }
@@ -596,8 +633,9 @@ setInterval(() => {
   // Herumliegende Dosen lassen die Sauberkeit zusätzlich zum passiven Verfall schneller sinken.
   stats.hygiene = clamp(stats.hygiene - 1 - litterCans.length * 0.3);
   // Wachstum zählt nur "gute Pflege"-Minuten: wenn die Stats im Schnitt ordentlich sind.
+  // Während einer Krankheit zählt trotz guter Stats nichts — muss erst per Medizin geheilt werden.
   const avgStat = (stats.hunger + stats.mood + stats.energy) / 3;
-  if (avgStat >= 50) stats.careMinutes = (stats.careMinutes || 0) + 0.1;
+  if (avgStat >= 50 && !stats.isIll) stats.careMinutes = (stats.careMinutes || 0) + 0.1;
   applyGrowth();
   applyLevel();
   updateStatBars();
@@ -686,6 +724,10 @@ btnPet.addEventListener('click', () => {
 });
 btnWash.addEventListener('click', () => {
   wash();
+  closePanel();
+});
+btnMedicine.addEventListener('click', () => {
+  cureIllness();
   closePanel();
 });
 
@@ -982,12 +1024,21 @@ function debugToggleAccessory(key) {
   saveStats();
 }
 
+function debugToggleIllness() {
+  stats.isIll = !stats.isIll;
+  syncMedicineButton();
+  updateStatBars();
+  reportStatStatus();
+  saveStats();
+}
+
 function debugReset() {
   stats.hunger = 80;
   stats.mood = 80;
   stats.energy = 80;
   stats.hygiene = 80;
   stats.careMinutes = 0;
+  stats.isIll = false;
   stats.accessories = { ...DEFAULT_ACCESSORIES };
   setScale(GROWTH_STAGES[0].scale);
   currentLevel = 1;
@@ -996,6 +1047,7 @@ function debugReset() {
   reportStatStatus();
   syncAccessoryButtons();
   syncOutfitTree();
+  syncMedicineButton();
   litterCans.length = 0;
   saveStats();
   showBubble('Debug-Reset!', 1500);
@@ -1018,6 +1070,7 @@ function runDebugAction(action) {
   else if (action === 'toggle-sunglasses') debugToggleAccessory('sunglasses');
   else if (action === 'toggle-crown') debugToggleAccessory('crown');
   else if (action === 'beer') triggerBeer();
+  else if (action === 'toggle-ill') debugToggleIllness();
   else if (action === 'reset') debugReset();
 }
 

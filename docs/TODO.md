@@ -3,7 +3,6 @@
 Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits umgesetzte Punkte im Detail.
 
 ## Offen
-- [ ] Krankheits-Events aktiv heilen (Medizin geben) statt nur passiver Sick-State
 - [ ] Reaktion auf System-Events (Uhrzeit/Wetter/CPU-Last)
 - [ ] Zufällige Mini-Events beim Idle (nur zum Beobachten, kein Klick-Minispiel — das kam beim letzten Anlauf nicht gut an)
 - [ ] Mehrstufige Streichel-/Spiel-Kombos statt Einzelklick
@@ -38,6 +37,10 @@ Backlog für das Grumpy-Projekt. Siehe [CHANGELOG.md](CHANGELOG.md) für bereits
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Krankheit als eigenes, zufälliges Ereignis (unabhängig von den 4 Stats), heilt nur per
+      Medizin (6. Radialmenü-Button, Nord, nur sichtbar solange krank), blockiert währenddessen
+      das Wachstum, persistiert — Debug-Button "Krankheit" zum Testen
+      (`renderer/index.html`, `renderer/style.css`, `renderer/pet.js`, `docs/STATS.md`)
 - [x] Persönlichkeit Happy/Normal/Angry aus dem Pflege-Durchschnitt (`getMoodTrait()`) — eigene
       Sprüche je Zustand + Mechanik-Wirkung (Laune-Bonus/-Malus bei Spielen/Streicheln, Streicheln
       kann im Angry-Zustand fehlschlagen) (`renderer/pet.js`, `docs/STATS.md`)

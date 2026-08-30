@@ -192,11 +192,17 @@ html, body {
 .radial-btn.dir-se { transform: translate(calc(-50% + 49px), calc(-50% + 49px)); }
 .radial-btn.dir-sw { transform: translate(calc(-50% - 49px), calc(-50% + 49px)); }
 .radial-btn.dir-s { transform: translate(-50%, calc(-50% + 69px)); }
+/* Sechster Button (Medizin) nur sichtbar, solange krank — sitzt symmetrisch zu Waschen im
+   Norden. Könnte knapp an #radial-stats (-90px) heranreichen, da beide nur gelegentlich
+   gleichzeitig sichtbar sind (Stats-Pille immer, Medizin nur im Krankheitsfall); ggf.
+   nachjustieren, falls sie sich optisch berühren. */
+.radial-btn.dir-n { transform: translate(-50%, calc(-50% - 69px)); }
 
 .radial-btn.dir-nw:hover { transform: translate(calc(-50% - 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-ne:hover { transform: translate(calc(-50% + 49px), calc(-50% - 51px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-se:hover { transform: translate(calc(-50% + 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-sw:hover { transform: translate(calc(-50% - 49px), calc(-50% + 47px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-n:hover { transform: translate(-50%, calc(-50% - 71px)); box-shadow: 3px 3px 0 #101010; }
 .radial-btn.dir-s:hover { transform: translate(-50%, calc(-50% + 71px)); box-shadow: 3px 3px 0 #101010; }
 
 .radial-btn:active { box-shadow: 1px 1px 0 #101010; }
