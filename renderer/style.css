@@ -15,6 +15,17 @@ html, body {
   pointer-events: none;
 }
 
+/* Eigenes, bildschirmfüllendes Canvas für geworfene/liegende Dosen — unabhängig von
+   #pet-wrapper, weil eine geworfene Dose überall auf dem Bildschirm landen kann, nicht nur in
+   Grumpys eigenem (kleinem, mitwanderndem) Canvas. */
+#litter-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
 #pet-canvas {
   display: block;
   image-rendering: pixelated;
@@ -24,6 +35,13 @@ html, body {
 
 #pet-canvas.dragging {
   cursor: grabbing;
+}
+
+/* Petting-Mode (s. startPetting() in pet.js): Standard-Zeigehand des Betriebssystems statt
+   einer selbst gezeichneten Cursor-Grafik — bewusst anders als der grab/grabbing-Cursor fürs
+   Werfen, damit klar ist, dass man gerade streichelt statt wirft. */
+#pet-canvas.petting {
+  cursor: pointer;
 }
 
 #bubble {
@@ -78,16 +96,22 @@ html, body {
   opacity: 0;
 }
 
+/* Radiales Menü, zentriert auf Grumpys Sprite-Mittelpunkt (nicht auf dem Fenster/
+   Wrapper) — --sprite-center-y wird von pet.js bei jeder Wachstumsstufe neu gesetzt
+   (Sprite-Mitte = 6 * SCALE px über der Fußlinie, siehe setScale()). Die Box selbst
+   braucht eine echte Größe (nicht 0x0), sonst würde die Klickdurchlässigkeits-
+   Erkennung (getBoundingClientRect() in pet.js) den Ring/die Buttons nicht abdecken.
+   pointer-events bleibt hier IMMER none: die Box überlappt Grumpys Canvas, und wenn
+   sie selbst Klicks abfängt, kommt ein Rechtsklick auf Grumpy nie mehr beim Canvas an
+   — das Menü ließe sich dann nicht mehr schließen. Nur die tatsächlich sichtbaren
+   Kinder (.radial-btn, #outfit-tree) bekommen ihr eigenes pointer-events:auto. */
 #pet-panel {
   position: absolute;
   left: 50%;
-  bottom: 100%;
-  transform: translateX(-50%);
-  margin-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  bottom: var(--sprite-center-y, 36px);
+  width: 220px;
+  height: 240px;
+  transform: translate(-50%, 50%);
   opacity: 0;
   transition: opacity 0.15s ease;
   pointer-events: none;
@@ -95,65 +119,299 @@ html, body {
 
 #pet-panel.open {
   opacity: 1;
+}
+
+#radial-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 140px;
+  height: 140px;
+  transform: translate(-50%, -50%);
+  border: 1px dashed rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+#radial-stats {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, calc(-50% - 90px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(17, 20, 28, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 20px;
+  padding: 5px 10px;
+  white-space: nowrap;
   pointer-events: auto;
 }
 
-#action-buttons,
-#minigame-row {
+/* Mini-Füllstandskreis statt reinem Punkt: Hintergrund ist ein conic-gradient, den
+   pet.js pro Stat live setzt (gefüllter Anteil in der Statfarbe, Rest neutral) — so
+   ist der Wert auf einen Blick ablesbar, nicht nur über Tooltip/Deckkraft erschließbar. */
+.radial-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+}
+
+/* Kleine Beschriftung ohne Hintergrund-Box — liest sich auf jedem Desktop-Hintergrund,
+   da die Kontur (statt einer Box) für Kontrast sorgt. */
+.pixel-label {
+  font-family: 'Press Start 2P', system-ui, sans-serif;
+  font-size: 6px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: #ffffff;
+  text-shadow:
+    1px 0 0 #101010, -1px 0 0 #101010,
+    0 1px 0 #101010, 0 -1px 0 #101010;
+}
+
+.radial-btn {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #101010;
+  box-shadow: 2px 2px 0 #101010;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
-.mg-hidden {
+/* Radius 69px um die Sprite-Mitte, exakt auf dem Ring (Ø140px). 6 Positionen im gleichen
+   60°-Winkelabstand statt der vorherigen 4 Diagonalen + 2 Sonderfällen, erste Position (Füttern)
+   auf 12 Uhr, dann im Uhrzeigersinn (2/4/6/8/10 Uhr) — s. Mockup. Medizin behält ihren festen
+   10-Uhr-Platz auch wenn sie gerade unsichtbar ist (nur sichtbar solange krank), damit die
+   übrigen fünf Buttons nicht nachrutschen, wenn sie erscheint/verschwindet. Offsets:
+   12 Uhr (0°) = (0, -69); 2/10 Uhr (±60°) = (±59.76, -34.5); 4/8 Uhr (±120°) = (±59.76, 34.5);
+   6 Uhr (180°) = (0, 69). */
+.radial-btn.dir-12 { transform: translate(-50%, calc(-50% - 69px)); }
+.radial-btn.dir-2 { transform: translate(calc(-50% + 59.76px), calc(-50% - 34.5px)); }
+.radial-btn.dir-4 { transform: translate(calc(-50% + 59.76px), calc(-50% + 34.5px)); }
+.radial-btn.dir-6 { transform: translate(-50%, calc(-50% + 69px)); }
+.radial-btn.dir-8 { transform: translate(calc(-50% - 59.76px), calc(-50% + 34.5px)); }
+.radial-btn.dir-10 { transform: translate(calc(-50% - 59.76px), calc(-50% - 34.5px)); }
+
+/* Hover: Radius 69 → 71px in Richtung des jeweiligen Winkels, gleiches "Anheben" wie vorher. */
+.radial-btn.dir-12:hover { transform: translate(-50%, calc(-50% - 71px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-2:hover { transform: translate(calc(-50% + 61.49px), calc(-50% - 35.5px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-4:hover { transform: translate(calc(-50% + 61.49px), calc(-50% + 35.5px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-6:hover { transform: translate(-50%, calc(-50% + 71px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-8:hover { transform: translate(calc(-50% - 61.49px), calc(-50% + 35.5px)); box-shadow: 3px 3px 0 #101010; }
+.radial-btn.dir-10:hover { transform: translate(calc(-50% - 61.49px), calc(-50% - 35.5px)); box-shadow: 3px 3px 0 #101010; }
+
+.radial-btn:active { box-shadow: 1px 1px 0 #101010; }
+
+/* Kostüm-Baum statt Flyout-Box: klappt sich nach Klick auf #btn-outfit (NE) nach RECHTS auf
+   (3 Kategorie-Knoten in fester Reihenfolge Kopf/Brille/Hals, verbunden über gestrichelte
+   Linien). Wächst bewusst nach rechts wie am Referenz-Mockup, statt wie das alte Outfit-Menü
+   nach links — dafür wird die Sprechblase (#bubble) während der Baum offen ist per
+   `.suppressed`-Klasse ausgeblendet (siehe pet.js), da sie sonst am selben Fleck kollidieren
+   würde. Jeder Kategorie-Knoten zeigt entweder das Icon des aktuell ausgerüsteten Items oder
+   bleibt leer; Klick klappt den eigenen Item-Ast dieser Kategorie auf (Akkordeon, siehe
+   pet.js closeBranches()). */
+#outfit-tree {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* Bewusst OHNE -50%-Selbstzentrierung: die Box wächst nach rechts (mehr Kategorien/offene
+     Äste ändern ihre Breite/Höhe), eine -50%-Eigenbreite würde die Ausrichtung zum Outfit-
+     Button dann bei jeder Größenänderung verschieben. Stattdessen fester Versatz relativ zur
+     Ring-Mitte: Outfit-Button sitzt jetzt auf 2 Uhr bei (+59.76px, -34.5px) (.dir-2, s.
+     gleichmäßige 60°-Verteilung oben), Kreise sind 36px groß (32px + 2px Rand je Seite, kein
+     box-sizing:border-box gesetzt) → Radius 18px. Rechte Kante bei +77.76px, Button-Mitte auf
+     Höhe -34.5px. Der Baum beginnt direkt mit einem .h-connector (keine zusätzliche Lücke, die
+     Linie IST der einheitliche 16px-Abstand, genau wie zwischen den Kategorie-Knoten); oberste
+     Kante auf Höhe der Button-Mitte minus Knoten-Radius (align-items:flex-start):
+     -34.5 - 18 = -52.5. Neu berechnet, seit der Outfit-Button auf 2 Uhr verschoben wurde — noch
+     nicht visuell gegengetestet. */
+  transform: translate(77.76px, -52.5px);
   display: none;
+  flex-direction: row;
+  align-items: flex-start;
+  pointer-events: auto;
 }
 
+#outfit-tree.open {
+  display: flex;
+}
+
+.cat-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.cat-node {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #101010;
+  box-shadow: 2px 2px 0 #101010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.cat-node:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #101010;
+}
+
+.cat-node:active {
+  transform: translate(0, 0);
+  box-shadow: 1px 1px 0 #101010;
+}
+
+/* Gleiche Linie wie #radial-ring (1px dashed, 25% weiß), damit Baum und Ring als ein Stil wirken.
+   margin-top:18px zentriert auf der tatsächlichen Kreishöhe von 36px (32px + 2px Rand je Seite),
+   nicht auf den deklarierten 32px. */
+.h-connector {
+  width: 16px;
+  height: 0;
+  margin-top: 18px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.25);
+}
+
+.tree-branch {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.tree-branch.open {
+  display: flex;
+}
+
+.tree-branch.open::before {
+  content: '';
+  display: block;
+  width: 0;
+  height: 8px;
+  border-left: 1px dashed rgba(255, 255, 255, 0.25);
+  margin-bottom: 2px;
+}
+
+#bubble.suppressed {
+  opacity: 0 !important;
+  pointer-events: none;
+}
+
+/* Gleiche NES-Sprache wie #bubble: harter Rand + harter Versatz-Schatten statt
+   weicher Pille mit Blur-Schatten — Panel und Sprechblase sollen wie ein Stil wirken. */
 .mini-btn {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  background: #fffaf0;
-  border: 1px solid #2b1d0e;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid #101010;
+  box-shadow: 2px 2px 0 #101010;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 13px;
   cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
 }
 
 .mini-btn:hover {
-  filter: brightness(1.08);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 #101010;
 }
 
-#stat-bars {
+.mini-btn:active {
+  transform: translate(0, 0);
+  box-shadow: 1px 1px 0 #101010;
+}
+
+.mini-btn.accessory.active {
+  background: #ffcb47;
+}
+
+.mini-btn.accessory.locked {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mini-btn.accessory.locked:hover,
+.mini-btn.accessory.locked:active {
+  transform: none;
+  box-shadow: 2px 2px 0 #101010;
+}
+
+/* Freistehendes Debug-Panel: fix an einer festen Bildschirmposition (nicht am Tier),
+   eigener klar "technischer" Look statt des NES-Spiel-Stils, damit sofort erkennbar
+   ist, dass das ein Dev-Werkzeug und kein Teil des eigentlichen Interfaces ist. */
+#debug-panel {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 9999;
+  background: rgba(20, 22, 30, 0.92);
+  border: 1px solid #4a5568;
+  border-radius: 8px;
+  padding: 10px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  width: 60px;
+  gap: 8px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  pointer-events: auto;
 }
 
-.bar-track {
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(0, 0, 0, 0.25);
-  overflow: hidden;
+#debug-panel.hidden {
+  display: none;
 }
 
-.bar-fill {
-  height: 100%;
-  border-radius: 2px;
-  transition: width 0.25s ease;
+.debug-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #f6ad55;
+  text-align: center;
 }
 
-.bar-fill.hunger {
-  background: #6bbf6b;
+.debug-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 220px;
 }
 
-.bar-fill.mood {
-  background: #e3a63d;
+.debug-btn {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  border: 1px solid #4a5568;
+  background: #2d3748;
+  color: #e2e8f0;
+  cursor: pointer;
 }
 
-.bar-fill.energy {
-  background: #e2574c;
+.debug-btn:hover {
+  background: #4a5568;
+}
+
+.debug-btn-reset {
+  border-color: #e2574c;
+  color: #ff8a80;
 }

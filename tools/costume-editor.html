@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grumpy — Kostüm-Editor</title>
+<style>
+  :root{
+    --bg:#15171c;
+    --surface:#1d2026;
+    --surface-2:#22262e;
+    --ink:#f0ede4;
+    --muted:#8a8f9c;
+    --line:#33384a;
+    --accent:#ffcb47;
+    --wall-a:#101218;
+    --wall-b:#191c23;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font:14px/1.5 'Segoe UI', sans-serif;
+    padding:24px;
+  }
+  h1{font-size:18px;margin:0 0 4px;}
+  h2{font-size:13px;margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;}
+  .intro{max-width:70ch;color:var(--muted);margin-bottom:22px;}
+  .intro code{background:var(--surface-2);padding:1px 5px;border-radius:3px;}
+
+  .layout{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;}
+  .panel{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:8px;
+    padding:16px;
+  }
+
+  .controls-panel{width:280px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;}
+
+  .name-input{
+    width:100%;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    border-radius:4px;padding:7px 9px;font-family:monospace;font-size:13px;
+  }
+
+  .chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .chips button{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    padding:6px 10px;border-radius:5px;cursor:pointer;font-size:12px;
+  }
+  .chips button:hover{border-color:var(--accent);}
+  .chips button.current{border-color:var(--accent);color:var(--accent);}
+  .chips .hint{font-size:12px;color:var(--muted);padding:4px 0;}
+
+  .row-count{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .row-count button{
+    padding:0 8px;height:28px;border-radius:4px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--ink);cursor:pointer;font-size:12px;
+  }
+  .row-count span{font-family:monospace;min-width:1.6em;text-align:center;}
+
+  .palette{display:flex;flex-wrap:wrap;gap:6px;}
+  .swatch{
+    width:30px;height:30px;border-radius:5px;border:2px solid transparent;
+    cursor:pointer;position:relative;
+  }
+  .swatch.selected{border-color:var(--accent);}
+  .swatch.eraser{
+    background:
+      linear-gradient(45deg, transparent 45%, #e14b4b 45%, #e14b4b 55%, transparent 55%),
+      var(--surface-2);
+  }
+  .swatch-label{font-size:9px;position:absolute;bottom:1px;right:2px;color:#0006;font-family:monospace;}
+
+  .custom-color{display:flex;gap:6px;align-items:center;margin-top:8px;}
+  .custom-color input[type="color"]{width:36px;height:30px;border:none;background:none;padding:0;cursor:pointer;}
+  .custom-color input[type="text"]{
+    width:60px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    border-radius:4px;padding:5px;font-family:monospace;
+  }
+  .custom-color button{
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink);
+    padding:6px 10px;border-radius:5px;cursor:pointer;font-size:12px;
+  }
+
+  .halo-toggle{display:flex;align-items:center;gap:8px;}
+
+  .grid-panel{display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .pixel-grid{
+    display:flex;flex-direction:column;gap:2px;background:#0004;padding:6px;border-radius:6px;
+    max-height:70vh;max-width:80vw;overflow:auto;
+  }
+  .pixel-row{display:flex;gap:2px;}
+  .pixel-cell{
+    width:26px;height:26px;border-radius:2px;cursor:pointer;flex:none;
+    background:var(--surface-2);
+    border:1px solid #0003;
+  }
+  .grid-hint{font-size:11px;color:var(--muted);}
+
+  .preview-panel{display:flex;flex-direction:column;gap:14px;align-items:center;}
+  canvas{image-rendering:pixelated;}
+  .zoom-canvas-wrap{padding:6px;max-height:70vh;max-width:44vw;overflow:auto;}
+  .mini-wrap{
+    background:repeating-linear-gradient(135deg,var(--wall-a) 0 10px,var(--wall-b) 10px 20px);
+    padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:4px;
+    max-width:44vw;overflow:auto;
+  }
+  .mini-caption{font-size:11px;color:var(--muted);}
+
+  .export-panel{width:100%;max-width:560px;}
+  .export-panel textarea{
+    width:100%;height:190px;background:var(--surface-2);color:var(--ink);
+    border:1px solid var(--line);border-radius:6px;padding:10px;font-family:monospace;font-size:12.5px;
+    resize:vertical;
+  }
+  .export-actions{display:flex;gap:8px;margin-top:8px;align-items:center;}
+  .export-actions button{
+    background:var(--accent);color:#20160a;border:none;padding:8px 14px;
+    border-radius:6px;cursor:pointer;font-weight:600;font-size:12.5px;
+  }
+  .copy-status{font-size:12px;color:var(--muted);}
+  .warning{
+    background:#3a2a12;border:1px solid #5c431c;color:#f0c98a;
+    padding:8px 10px;border-radius:6px;font-size:12px;margin-top:8px;
+  }
+</style>
+</head>
+<body>
+
+<h1>Grumpy — Kostüm-Pixel-Editor</h1>
+<div class="intro">
+  Lokales Dev-Tool, kein Server nötig. Ein Raster für alles — Name vergeben, Höhe/Breite nach
+  Bedarf in jede Richtung erweitern, Versatz setzen (wo/wie breit es am Körper sitzt), bemalen.
+  Unten die fertigen Zeilen + Farbwerte + Positions-Formeln zum manuellen Einfügen in
+  <code>renderer/sprites.js</code> kopieren. Arbeitsstand wird pro Name gemerkt (<code>localStorage</code>).
+</div>
+
+<div class="layout">
+  <div class="panel controls-panel">
+    <h2>Einstellungen</h2>
+
+    <div class="field">
+      <label>Name des Kostüm-Teils</label>
+      <input type="text" id="design-name" class="name-input" placeholder="z.B. krone, hut_v2">
+    </div>
+
+    <div class="field">
+      <label>Gespeicherte Entwürfe</label>
+      <div class="chips" id="saved-designs"></div>
+    </div>
+
+    <div class="field">
+      <button id="new-design" style="background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:5px;cursor:pointer;width:100%;">+ Neuer leerer Entwurf</button>
+    </div>
+
+    <div class="field">
+      <label>Höhe (aktuell <span id="row-count-val">2</span> / max. <span id="max-rows-val"></span>)</label>
+      <div class="row-count">
+        <button id="row-top-minus" title="Oberste Zeile entfernen">− oben</button>
+        <button id="row-top-plus" title="Neue Zeile oben hinzufügen">+ oben</button>
+        <button id="row-bottom-plus" title="Neue Zeile unten hinzufügen">+ unten</button>
+        <button id="row-bottom-minus" title="Unterste Zeile entfernen">− unten</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Vertikaler Versatz: <span id="offset-val">-3</span> (Körperzeile relativ zum Kopf, negativ = darüber)</label>
+      <div class="row-count">
+        <button id="offset-minus">−</button>
+        <button id="offset-plus">+</button>
+        <button data-offset="-3">Kopf</button>
+        <button data-offset="4">Augen</button>
+        <button data-offset="7">Mund</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Breite (aktuell <span id="col-count-val">12</span> / max. <span id="max-cols-val"></span>)</label>
+      <div class="row-count">
+        <button id="col-left-minus" title="Linke Spalte entfernen">− links</button>
+        <button id="col-left-plus" title="Neue Spalte links hinzufügen">+ links</button>
+        <button id="col-right-plus" title="Neue Spalte rechts hinzufügen">+ rechts</button>
+        <button id="col-right-minus" title="Rechte Spalte entfernen">− rechts</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Horizontaler Versatz: <span id="xoffset-val">0</span> Spalte(n) (negativ = weiter links als der Körper)</label>
+      <div class="row-count">
+        <button id="xoffset-minus">−</button>
+        <button id="xoffset-plus">+</button>
+        <button data-xoffset="0">Mitte</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Farbe</label>
+      <div class="palette" id="palette"></div>
+      <div class="custom-color">
+        <input type="color" id="custom-color-picker" value="#ff6f4d">
+        <input type="text" id="custom-color-key" maxlength="1" placeholder="Key">
+        <button id="custom-color-add" title="Bestehenden Key mit gleichem Buchstaben wird überschrieben">+ hinzufügen / überschreiben</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Hellrand-Effekt</label>
+      <div class="halo-toggle">
+        <input type="checkbox" id="halo-enabled">
+        <input type="color" id="halo-color" value="#fef6e4">
+        <span style="font-size:12px;color:var(--muted)">Saum um bemalte Pixel</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <button id="clear-grid" style="background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:8px 12px;border-radius:5px;cursor:pointer;width:100%;">Raster leeren</button>
+    </div>
+  </div>
+
+  <div class="panel grid-panel">
+    <h2>Raster</h2>
+    <div class="pixel-grid" id="pixel-grid"></div>
+    <div class="grid-hint">Klick = bemalen mit gewählter Farbe · Radiergummi = löschen</div>
+  </div>
+
+  <div class="panel preview-panel">
+    <h2>Live-Vorschau</h2>
+    <div class="zoom-canvas-wrap"><canvas id="zoom-canvas"></canvas></div>
+    <div class="mini-wrap">
+      <canvas id="mini-canvas"></canvas>
+      <div class="mini-caption">Echte Größe (Erwachsen ×6) auf Dunkel</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel export-panel">
+  <h2>Export für sprites.js</h2>
+  <textarea id="export-text" readonly></textarea>
+  <div class="export-actions">
+    <button id="copy-export">In Zwischenablage kopieren</button>
+    <span class="copy-status" id="copy-status"></span>
+  </div>
+  <div class="warning" id="multirow-warning" hidden>
+    Diese Grafik hat mehr als 1 Zeile. Ist das Ziel in <code>sprites.js</code> aktuell ein
+    einzelner String (z.B. <code>GLASSES_ROW</code>/<code>SUNGLASSES_ROW</code>), muss er zu
+    einem Array werden (wie <code>HAT_ROWS</code>/<code>CROWN_ROWS</code>/<code>SCARF_ROWS</code>)
+    und <code>drawAccessories()</code> entsprechend auf eine <code>forEach</code>-Schleife
+    umgestellt werden.
+  </div>
+</div>
+
+<script>
+  const BROWN = '#2b1d0e';
+  const BODY_COLORS = { B: BROWN, O: '#ffcb47', S: '#f0a93c', K: '#2b1d0e', P: '#ff9fb0', M: '#7a3b1e' };
+  const BODY_ROWS = [
+    '....BBBB....',
+    '..BBOOOOBB..',
+    '.BOOOOOOOOB.',
+    'BOOOOOOOOOOB',
+    'BOOKOOOOKOOB',
+    'BOOOOOOOOOOB',
+    'BOPOOOOOOPOB',
+    'BOOOOOOOOOOB',
+    'BOOOOOOOOOOB',
+    '.BOOOOOOOOB.',
+    '..BBSSSSBB..',
+    '...BB..BB...',
+  ];
+  const COLS = 12; // Breite des Körpers (Referenz für horizontalen Versatz)
+  const MAX_ROWS = 10;
+  const MAX_COLS = 24;
+  const CANVAS_MARGIN = 4; // Mindest-Puffer, unabhängig vom Versatz
+
+  const BASE_PALETTE = [
+    { key: 'B', hex: BROWN, label: 'Umriss' },
+    { key: 'O', hex: '#ffcb47', label: 'Körper' },
+    { key: 'C', hex: '#c0392b', label: 'Schal (alt)' },
+    { key: 'T', hex: '#2fb8ac', label: 'Petrol' },
+    { key: 'L', hex: '#5ec8f2', label: 'Himmelblau' },
+    { key: 'V', hex: '#b06bdb', label: 'Violett' },
+    { key: 'R', hex: '#ff8c66', label: 'Koralle' },
+    { key: 'G', hex: '#ffe27a', label: 'Hellgold' },
+    { key: 'H', hex: '#e35c94', label: 'Kronen-Edelstein (Pink)' },
+  ];
+
+  const STORAGE_PREFIX = 'grumpy-costume-editor:';
+  let customColors = JSON.parse(localStorage.getItem(STORAGE_PREFIX + 'custom-colors') || '[]');
+  let selectedColorKey = 'B';
+
+  let designs = JSON.parse(localStorage.getItem(STORAGE_PREFIX + 'designs') || '{}');
+
+  // Einmalige Übernahme aus älteren Versionen des Editors (item-basiert bzw. ohne Breite/
+  // horizontalen Versatz), damit bisherige Arbeit nicht verloren geht.
+  (function migrateLegacyDesigns() {
+    const legacyPositions = { hut: -3, brille: 4, sonnenbrille: 4, schal: 7, krone: -3 };
+    Object.entries(legacyPositions).forEach(([key, offset]) => {
+      if (designs[key]) return;
+      const raw = localStorage.getItem(STORAGE_PREFIX + key);
+      if (!raw) return;
+      try {
+        const old = JSON.parse(raw);
+        designs[key] = { rows: old.rows, colors: old.colors || {}, halo: old.halo || null, offset, width: COLS, xOffset: 0 };
+      } catch (e) { /* ignore malformed legacy data */ }
+    });
+    Object.values(designs).forEach((d) => {
+      if (d.width === undefined) d.width = d.rows[0] ? d.rows[0].length : COLS;
+      if (d.xOffset === undefined) d.xOffset = 0;
+    });
+    // Aktuellen sprites.js-Stand der Krone als Startpunkt anbieten, falls noch nichts
+    // unter diesem Namen liegt (überschreibt keinen bestehenden Entwurf).
+    if (!designs.krone) {
+      designs.krone = {
+        rows: [
+          '.......OO.......',
+          '.....O.OO.O.....',
+          '.O.H.OOOOOO.H.O.',
+          'BOHOHOHOOHOHOHOB',
+          'BOHOOOOOOOOOOHOB',
+          'BSSSSSSSSSSSSSSB',
+          'BBBBBBBBBBBBBBBB',
+        ],
+        colors: { B: BROWN, O: '#ffcb47', S: '#f0a93c', H: '#e35c94' },
+        halo: null, offset: -3, width: 16, xOffset: -2,
+      };
+    }
+    localStorage.setItem(STORAGE_PREFIX + 'designs', JSON.stringify(designs));
+  })();
+
+  function blankDesign() {
+    return { rows: ['.'.repeat(COLS), '.'.repeat(COLS)], colors: {}, halo: null, offset: -3, width: COLS, xOffset: 0 };
+  }
+
+  let currentName = designs.krone ? 'krone' : (Object.keys(designs)[0] || '');
+  let current = currentName ? JSON.parse(JSON.stringify(designs[currentName])) : blankDesign();
+
+  function paletteFor() {
+    return BASE_PALETTE.concat(customColors);
+  }
+
+  function colorHex(key) {
+    const found = paletteFor().find((c) => c.key === key);
+    return found ? found.hex : '#ff00ff';
+  }
+
+  function persistDesigns() {
+    localStorage.setItem(STORAGE_PREFIX + 'designs', JSON.stringify(designs));
+  }
+
+  function saveCurrent() {
+    const name = currentName.trim();
+    if (!name) return;
+    designs[name] = JSON.parse(JSON.stringify(current));
+    persistDesigns();
+  }
+
+  function loadDesign(name) {
+    currentName = name;
+    current = JSON.parse(JSON.stringify(designs[name]));
+    document.getElementById('design-name').value = name;
+    renderAll();
+  }
+
+  function afterEdit() {
+    saveCurrent();
+    renderAll();
+  }
+
+  function drawGrid(ctx, rows, colors, originX, originY, scale) {
+    for (let y = 0; y < rows.length; y++) {
+      const row = rows[y];
+      for (let x = 0; x < row.length; x++) {
+        const key = row[x];
+        if (key === '.') continue;
+        ctx.fillStyle = colors[key] || '#ff00ff';
+        ctx.fillRect(originX + x * scale, originY + y * scale, scale, scale);
+      }
+    }
+  }
+
+  function renderSprite(canvas, design, scale) {
+    const topPad = Math.max(CANVAS_MARGIN, (design.offset < 0 ? -design.offset : 0) + 1);
+    const bottomExtra = Math.max(0, (design.offset + design.rows.length) - BODY_ROWS.length) + 1;
+    const leftPad = Math.max(CANVAS_MARGIN, (design.xOffset < 0 ? -design.xOffset : 0) + 1);
+    const rightExtra = Math.max(0, (design.xOffset + design.width) - COLS) + 1;
+
+    const width = (leftPad + COLS + rightExtra) * scale;
+    const height = (topPad + BODY_ROWS.length + bottomExtra) * scale;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, width, height);
+
+    const bodyOriginX = leftPad * scale;
+    const headTopY = topPad * scale;
+    drawGrid(ctx, BODY_ROWS, BODY_COLORS, bodyOriginX, headTopY, scale);
+
+    const startX = bodyOriginX + design.xOffset * scale;
+    const startY = headTopY + design.offset * scale;
+    if (design.halo) {
+      for (let y = 0; y < design.rows.length; y++) {
+        const row = design.rows[y];
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] === '.') continue;
+          const px = startX + x * scale;
+          const py = startY + y * scale;
+          ctx.fillStyle = design.halo;
+          ctx.fillRect(px - scale, py, scale, scale);
+          ctx.fillRect(px + scale, py, scale, scale);
+          ctx.fillRect(px, py - scale, scale, scale);
+          ctx.fillRect(px, py + scale, scale, scale);
+        }
+      }
+    }
+    drawGrid(ctx, design.rows, design.colors, startX, startY, scale);
+  }
+
+  function buildSavedList() {
+    const wrap = document.getElementById('saved-designs');
+    wrap.innerHTML = '';
+    const names = Object.keys(designs);
+    if (!names.length) {
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = 'Noch nichts gespeichert.';
+      wrap.appendChild(hint);
+      return;
+    }
+    names.forEach((name) => {
+      const chip = document.createElement('button');
+      chip.textContent = name;
+      chip.className = name === currentName ? 'current' : '';
+      chip.addEventListener('click', () => loadDesign(name));
+      wrap.appendChild(chip);
+    });
+  }
+
+  function buildPalette() {
+    const wrap = document.getElementById('palette');
+    wrap.innerHTML = '';
+    const eraser = document.createElement('div');
+    eraser.className = 'swatch eraser' + (selectedColorKey === '.' ? ' selected' : '');
+    eraser.title = 'Radiergummi';
+    eraser.addEventListener('click', () => { selectedColorKey = '.'; buildPalette(); });
+    wrap.appendChild(eraser);
+
+    paletteFor().forEach((c) => {
+      const sw = document.createElement('div');
+      sw.className = 'swatch' + (selectedColorKey === c.key ? ' selected' : '');
+      sw.style.background = c.hex;
+      sw.title = c.key + ' — ' + c.label;
+      const lab = document.createElement('span');
+      lab.className = 'swatch-label';
+      lab.textContent = c.key;
+      sw.appendChild(lab);
+      sw.addEventListener('click', () => { selectedColorKey = c.key; buildPalette(); });
+      wrap.appendChild(sw);
+    });
+  }
+
+  function buildGridEditor() {
+    const wrap = document.getElementById('pixel-grid');
+    wrap.innerHTML = '';
+    current.rows.forEach((row, y) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'pixel-row';
+      for (let x = 0; x < row.length; x++) {
+        const cell = document.createElement('div');
+        cell.className = 'pixel-cell';
+        const key = row[x];
+        cell.style.background = key === '.' ? '' : (current.colors[key] || '#ff00ff');
+        cell.addEventListener('click', () => {
+          const r = current.rows[y];
+          current.rows[y] = r.slice(0, x) + selectedColorKey + r.slice(x + 1);
+          if (selectedColorKey !== '.' && !current.colors[selectedColorKey]) {
+            current.colors[selectedColorKey] = colorHex(selectedColorKey);
+          }
+          afterEdit();
+        });
+        rowEl.appendChild(cell);
+      }
+      wrap.appendChild(rowEl);
+    });
+    document.getElementById('row-count-val').textContent = current.rows.length;
+    document.getElementById('max-rows-val').textContent = MAX_ROWS;
+    document.getElementById('offset-val').textContent = current.offset;
+    document.getElementById('col-count-val').textContent = current.width;
+    document.getElementById('max-cols-val').textContent = MAX_COLS;
+    document.getElementById('xoffset-val').textContent = current.xOffset;
+  }
+
+  function buildPreview() {
+    renderSprite(document.getElementById('zoom-canvas'), current, 16);
+    renderSprite(document.getElementById('mini-canvas'), current, 6);
+    document.getElementById('halo-enabled').checked = !!current.halo;
+    document.getElementById('halo-color').value = current.halo || '#fef6e4';
+  }
+
+  function nameToConst(name) {
+    const clean = name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return (clean || 'NEW') + (current.rows.length === 1 ? '_ROW' : '_ROWS');
+  }
+
+  function buildExport() {
+    const usedKeys = Array.from(new Set(current.rows.join('').split('').filter((c) => c !== '.')));
+    const newColorLines = usedKeys
+      .filter((k) => !(k in BODY_COLORS))
+      .map((k) => '  ' + k + ": '" + (current.colors[k] || colorHex(k)) + "', // " + (paletteFor().find((c) => c.key === k)?.label || 'neu'));
+
+    const constName = nameToConst(currentName || 'entwurf');
+    let rowsLiteral;
+    if (current.rows.length === 1) {
+      rowsLiteral = "const " + constName + " = '" + current.rows[0] + "';";
+    } else {
+      rowsLiteral = "const " + constName + " = [\n" + current.rows.map((r) => "  '" + r + "',").join('\n') + "\n];";
+    }
+
+    const growUpK = current.offset + current.rows.length;
+    let text = rowsLiteral;
+    if (current.width !== COLS || current.xOffset !== 0) {
+      text += "\nconst " + constName.replace(/_ROWS?$/, '') + "_X_OFFSET = " + current.xOffset + ';';
+    }
+    text += '\n\n// Position in drawAccessories() (sprites.js):\n' +
+            '// - wächst von der Kopf-Oberkante nach UNTEN (wie Brille/Sonnenbrille/Schal):\n' +
+            '//     originY + (' + current.offset + ' + i) * scale\n' +
+            '// - ODER: Basis bleibt fix, wächst nach OBEN (wie Hut/Krone):\n' +
+            '//     originY - (' + constName + '.length - i - ' + growUpK + ') * scale\n' +
+            '// Je nachdem, welches Wachstumsverhalten dieses Teil haben soll — nur eine der\n' +
+            '// beiden Formeln verwenden, nicht beide.';
+    if (current.width !== COLS || current.xOffset !== 0) {
+      text += '\n// x-Position: drawPixelRow(ctx, row, originX, y, scale, ' + constName.replace(/_ROWS?$/, '') + '_X_OFFSET) statt ohne xOffset-Argument';
+    }
+    if (newColorLines.length) {
+      text += '\n\n// Neu in COLORS ergänzen:\n' + newColorLines.join('\n');
+    }
+    if (current.halo) {
+      text += '\n\n// Hellrand-Effekt (' + current.halo + ') ist in sprites.js aktuell nicht vorgesehen —\n' +
+              '// drawAccessories() müsste dafür pro Pixel 4 Nachbarzellen in dieser Farbe\n' +
+              '// vor der eigentlichen Farbe zeichnen (siehe Editor-Quelltext, renderSprite()).';
+    }
+    document.getElementById('export-text').value = text;
+    document.getElementById('multirow-warning').hidden = current.rows.length <= 1;
+  }
+
+  function renderAll() {
+    buildSavedList();
+    buildGridEditor();
+    buildPreview();
+    buildExport();
+  }
+
+  document.getElementById('design-name').value = currentName;
+  document.getElementById('design-name').addEventListener('change', (e) => {
+    currentName = e.target.value;
+    saveCurrent();
+    buildSavedList();
+  });
+
+  document.getElementById('new-design').addEventListener('click', () => {
+    currentName = '';
+    current = blankDesign();
+    document.getElementById('design-name').value = '';
+    renderAll();
+  });
+
+  document.getElementById('row-top-plus').addEventListener('click', () => {
+    if (current.rows.length >= MAX_ROWS) return;
+    current.rows.unshift('.'.repeat(current.width));
+    current.offset -= 1;
+    afterEdit();
+  });
+  document.getElementById('row-top-minus').addEventListener('click', () => {
+    if (current.rows.length <= 1) return;
+    current.rows.shift();
+    current.offset += 1;
+    afterEdit();
+  });
+  document.getElementById('row-bottom-plus').addEventListener('click', () => {
+    if (current.rows.length >= MAX_ROWS) return;
+    current.rows.push('.'.repeat(current.width));
+    afterEdit();
+  });
+  document.getElementById('row-bottom-minus').addEventListener('click', () => {
+    if (current.rows.length <= 1) return;
+    current.rows.pop();
+    afterEdit();
+  });
+
+  document.getElementById('col-left-plus').addEventListener('click', () => {
+    if (current.width >= MAX_COLS) return;
+    current.rows = current.rows.map((r) => '.' + r);
+    current.width += 1;
+    current.xOffset -= 1;
+    afterEdit();
+  });
+  document.getElementById('col-left-minus').addEventListener('click', () => {
+    if (current.width <= 1) return;
+    current.rows = current.rows.map((r) => r.slice(1));
+    current.width -= 1;
+    current.xOffset += 1;
+    afterEdit();
+  });
+  document.getElementById('col-right-plus').addEventListener('click', () => {
+    if (current.width >= MAX_COLS) return;
+    current.rows = current.rows.map((r) => r + '.');
+    current.width += 1;
+    afterEdit();
+  });
+  document.getElementById('col-right-minus').addEventListener('click', () => {
+    if (current.width <= 1) return;
+    current.rows = current.rows.map((r) => r.slice(0, -1));
+    current.width -= 1;
+    afterEdit();
+  });
+
+  document.getElementById('offset-minus').addEventListener('click', () => { current.offset -= 1; afterEdit(); });
+  document.getElementById('offset-plus').addEventListener('click', () => { current.offset += 1; afterEdit(); });
+  document.querySelectorAll('[data-offset]').forEach((btn) => {
+    btn.addEventListener('click', () => { current.offset = parseInt(btn.dataset.offset, 10); afterEdit(); });
+  });
+
+  document.getElementById('xoffset-minus').addEventListener('click', () => { current.xOffset -= 1; afterEdit(); });
+  document.getElementById('xoffset-plus').addEventListener('click', () => { current.xOffset += 1; afterEdit(); });
+  document.querySelectorAll('[data-xoffset]').forEach((btn) => {
+    btn.addEventListener('click', () => { current.xOffset = parseInt(btn.dataset.xoffset, 10); afterEdit(); });
+  });
+
+  document.getElementById('clear-grid').addEventListener('click', () => {
+    current.rows = current.rows.map(() => '.'.repeat(current.width));
+    afterEdit();
+  });
+
+  document.getElementById('custom-color-add').addEventListener('click', () => {
+    const hex = document.getElementById('custom-color-picker').value;
+    let key = document.getElementById('custom-color-key').value.trim().toUpperCase();
+    if (!key) key = 'X';
+
+    const existingBase = BASE_PALETTE.find((c) => c.key === key);
+    const existingCustom = customColors.find((c) => c.key === key);
+    if (existingBase) {
+      existingBase.hex = hex;
+    } else if (existingCustom) {
+      existingCustom.hex = hex;
+      localStorage.setItem(STORAGE_PREFIX + 'custom-colors', JSON.stringify(customColors));
+    } else {
+      customColors.push({ key, hex, label: 'eigene Farbe' });
+      localStorage.setItem(STORAGE_PREFIX + 'custom-colors', JSON.stringify(customColors));
+    }
+
+    if (current.colors[key]) current.colors[key] = hex;
+    Object.keys(designs).forEach((n) => {
+      if (designs[n].colors && designs[n].colors[key]) designs[n].colors[key] = hex;
+    });
+    persistDesigns();
+
+    selectedColorKey = key;
+    buildPalette();
+    renderAll();
+    document.getElementById('custom-color-key').value = '';
+  });
+
+  document.getElementById('halo-enabled').addEventListener('change', (e) => {
+    current.halo = e.target.checked ? document.getElementById('halo-color').value : null;
+    afterEdit();
+  });
+  document.getElementById('halo-color').addEventListener('input', (e) => {
+    if (current.halo) {
+      current.halo = e.target.value;
+      afterEdit();
+    }
+  });
+
+  document.getElementById('copy-export').addEventListener('click', async () => {
+    const textarea = document.getElementById('export-text');
+    const status = document.getElementById('copy-status');
+    textarea.select();
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(textarea.value);
+      ok = true;
+    } catch (e) {
+      try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+    }
+    status.textContent = ok ? 'Kopiert!' : 'Kopieren fehlgeschlagen — Text manuell markieren.';
+    setTimeout(() => { status.textContent = ''; }, 2000);
+  });
+
+  buildPalette();
+  renderAll();
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { encodePng } = require('./pngIcon');
+const { encodePng, scalePixels } = require('./pngIcon');
 
 let win;
 let tray;
@@ -9,6 +9,7 @@ let tray;
 app.disableHardwareAcceleration();
 
 const STATS_FILE = () => path.join(app.getPath('userData'), 'grumpy-stats.json');
+const SETTINGS_FILE = () => path.join(app.getPath('userData'), 'grumpy-settings.json');
 
 function loadStats() {
   try {
@@ -24,6 +25,58 @@ function saveStats(data) {
   } catch {
     // Speichern ist best-effort — ein einzelner fehlgeschlagener Schreibvorgang soll die App nicht stören.
   }
+}
+
+function loadSettings() {
+  try {
+    return JSON.parse(fs.readFileSync(SETTINGS_FILE(), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function saveSettings(data) {
+  try {
+    fs.writeFileSync(SETTINGS_FILE(), JSON.stringify(data));
+  } catch {
+    // Speichern ist best-effort, wie bei den Stats.
+  }
+}
+
+// Schreibt nur die übergebenen Felder, ohne andere gespeicherte Einstellungen zu überschreiben.
+function updateSettings(partial) {
+  const merged = { ...(loadSettings() || {}), ...partial };
+  saveSettings(merged);
+  return merged;
+}
+
+// Bounding-Box über alle angeschlossenen Displays, inkl. negativer Koordinaten für
+// Monitore links/oberhalb des Hauptbildschirms.
+function getVirtualBounds() {
+  const displays = screen.getAllDisplays();
+  const minX = Math.min(...displays.map((d) => d.bounds.x));
+  const minY = Math.min(...displays.map((d) => d.bounds.y));
+  const maxX = Math.max(...displays.map((d) => d.bounds.x + d.bounds.width));
+  const maxY = Math.max(...displays.map((d) => d.bounds.y + d.bounds.height));
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+function computeWindowBounds(multi) {
+  return multi ? getVirtualBounds() : screen.getPrimaryDisplay().bounds;
+}
+
+// Nutzbare Größe fürs Renderer-seitige Physik-/Lauf-System. Einzelner Monitor: wie
+// bisher taskleisten-bewusst über workArea. Mehrere Monitore: rohe Bounding-Box ohne
+// Taskleisten-Korrektur — die genaue Taskleisten-Position ist über mehrere, evtl.
+// unterschiedlich hohe Displays hinweg nicht zuverlässig bestimmbar, daher bewusst
+// die einfachere, vorhersehbare Variante statt einer fehleranfälligen Annahme.
+function computeUsableSize(multi) {
+  if (!multi) {
+    const { workArea } = screen.getPrimaryDisplay();
+    return { width: workArea.width, height: workArea.height };
+  }
+  const { width, height } = getVirtualBounds();
+  return { width, height };
 }
 
 function buildTrayIconBuffer(warn = false) {
@@ -56,11 +109,43 @@ function buildTrayIconBuffer(warn = false) {
     rows[12][10] = R; rows[12][11] = R; rows[12][12] = R;
     rows[13][10] = R; rows[13][11] = R; rows[13][12] = R;
   }
-  return encodePng(rows);
+  // 16x16 auf 32x32 hochskaliert, damit Windows das Icon bei UI-Skalierung >100%
+  // nicht selbst (verschwommen/verzerrt wirkend) hochrechnen muss.
+  return encodePng(scalePixels(rows, 2));
+}
+
+let multiMonitor = false;
+const DEFAULT_WHEE_VOLUME = 0.3;
+let wheeVolume = DEFAULT_WHEE_VOLUME;
+const DEFAULT_WHEE_SOURCE = 'mp3';
+let wheeSource = DEFAULT_WHEE_SOURCE; // 'mp3' (Aufnahme) | 'synth' (synthetisierter Sweep)
+
+function applyMultiMonitor(enabled) {
+  multiMonitor = enabled;
+  updateSettings({ multiMonitor });
+  const bounds = computeWindowBounds(multiMonitor);
+  win.setBounds(bounds);
+  win.webContents.send('screen-bounds', computeUsableSize(multiMonitor));
+}
+
+function applyWheeVolume(volume) {
+  wheeVolume = volume;
+  updateSettings({ wheeVolume });
+  win.webContents.send('wheee-volume', wheeVolume);
+}
+
+function applyWheeSource(source) {
+  wheeSource = source;
+  updateSettings({ wheeSource });
+  win.webContents.send('wheee-source', wheeSource);
 }
 
 function createWindow() {
-  const { bounds } = screen.getPrimaryDisplay();
+  const settings = loadSettings() || {};
+  multiMonitor = settings.multiMonitor || false;
+  wheeVolume = typeof settings.wheeVolume === 'number' ? settings.wheeVolume : DEFAULT_WHEE_VOLUME;
+  wheeSource = settings.wheeSource === 'synth' ? 'synth' : DEFAULT_WHEE_SOURCE;
+  const bounds = computeWindowBounds(multiMonitor);
 
   win = new BrowserWindow({
     x: bounds.x,
@@ -85,12 +170,27 @@ function createWindow() {
 
   // Windows begrenzt die initialen Fenstermaße auf den Arbeitsbereich (ohne
   // Taskleiste); mit setBounds im Nachhinein lässt sich das umgehen, damit
-  // das Overlay wirklich den ganzen Bildschirm abdeckt.
-  win.setBounds({ x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
+  // das Overlay wirklich den ganzen (virtuellen) Bildschirm abdeckt.
+  win.setBounds(bounds);
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true, { forward: true });
   setInterval(() => win.setAlwaysOnTop(true, 'screen-saver'), 2000);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+
+  // Automatische Abwesenheitserkennung ("Schlafen schicken" ohne Button, s. TODO/CHANGELOG):
+  // ab AFK_IDLE_SECONDS Sekunden ohne System-weite Maus-/Tastatureingabe (nicht nur im eigenen
+  // Fenster) meldet der Renderer 'afk-status' — der pausiert dann den Stat-Verfall und schickt
+  // Grumpy schlafen, bis wieder Aktivität da ist. Nur bei Zustandswechsel gesendet, nicht bei
+  // jedem Poll, damit der Renderer nicht unnötig oft reagieren muss.
+  const AFK_IDLE_SECONDS = 600;
+  let wasAfk = false;
+  setInterval(() => {
+    const isAfk = powerMonitor.getSystemIdleTime() >= AFK_IDLE_SECONDS;
+    if (isAfk !== wasAfk) {
+      wasAfk = isAfk;
+      win.webContents.send('afk-status', isAfk);
+    }
+  }, 15000);
 
   ipcMain.on('set-ignore-mouse-events', (_event, ignore) => {
     win.setIgnoreMouseEvents(ignore, { forward: true });
@@ -99,6 +199,9 @@ function createWindow() {
   ipcMain.handle('load-stats', () => loadStats());
   ipcMain.on('save-stats', (_event, data) => saveStats(data));
   ipcMain.on('stat-status', (_event, warn) => setTrayWarn(warn));
+  ipcMain.handle('get-screen-bounds', () => computeUsableSize(multiMonitor));
+  ipcMain.handle('get-wheee-volume', () => wheeVolume);
+  ipcMain.handle('get-wheee-source', () => wheeSource);
 }
 
 let trayWarn = false;
@@ -111,6 +214,12 @@ function setTrayWarn(warn) {
 
 function toggleVisibility() {
   win.isVisible() ? win.hide() : win.show();
+}
+
+let debugPanelOpen = false;
+function applyDebugPanel(open) {
+  debugPanelOpen = open;
+  win.webContents.send('debug-panel', open);
 }
 
 // Der Tray ist nur noch für Einstellungen zuständig — Füttern/Spielen/Streicheln
@@ -129,6 +238,34 @@ function createTray() {
       // Greift nur bei einer gepackten .exe — im Dev-Modus (`electron .`) zeigt
       // der Login-Eintrag auf die Electron-Binary selbst, nicht auf diese App.
       click: (menuItem) => app.setLoginItemSettings({ openAtLogin: menuItem.checked }),
+    },
+    {
+      label: 'Mehrere Bildschirme',
+      type: 'checkbox',
+      checked: multiMonitor,
+      click: (menuItem) => applyMultiMonitor(menuItem.checked),
+    },
+    {
+      label: 'Wheee-Lautstärke',
+      submenu: [
+        { label: 'Aus', type: 'radio', checked: wheeVolume === 0, click: () => applyWheeVolume(0) },
+        { label: 'Leise', type: 'radio', checked: wheeVolume === 0.15, click: () => applyWheeVolume(0.15) },
+        { label: 'Mittel', type: 'radio', checked: wheeVolume === 0.3, click: () => applyWheeVolume(0.3) },
+        { label: 'Laut', type: 'radio', checked: wheeVolume === 0.5, click: () => applyWheeVolume(0.5) },
+      ],
+    },
+    {
+      label: 'Wheee-Sound',
+      submenu: [
+        { label: 'Aufnahme (MP3)', type: 'radio', checked: wheeSource === 'mp3', click: () => applyWheeSource('mp3') },
+        { label: 'Synthese (Sweep)', type: 'radio', checked: wheeSource === 'synth', click: () => applyWheeSource('synth') },
+      ],
+    },
+    {
+      label: 'Debug-Panel',
+      type: 'checkbox',
+      checked: debugPanelOpen,
+      click: (menuItem) => applyDebugPanel(menuItem.checked),
     },
     { type: 'separator' },
     { label: 'Beenden', click: () => app.quit() },

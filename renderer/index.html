@@ -7,25 +7,84 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <canvas id="litter-canvas"></canvas>
   <div id="pet-wrapper">
     <div id="bubble" class="hidden"></div>
     <canvas id="pet-canvas"></canvas>
     <div id="pet-panel">
-      <div id="action-buttons">
-        <div class="mini-btn" id="btn-feed" title="Füttern">🍖</div>
-        <div class="mini-btn" id="btn-play" title="Spielen">🎮</div>
-        <div class="mini-btn" id="btn-pet" title="Streicheln">❤️</div>
+      <div id="radial-ring"></div>
+      <div id="radial-stats">
+        <div class="radial-dot" id="dot-hunger" title="Hunger"></div>
+        <div class="radial-dot" id="dot-mood" title="Laune"></div>
+        <div class="radial-dot" id="dot-energy" title="Energie"></div>
+        <div class="radial-dot" id="dot-hygiene" title="Sauberkeit"></div>
+        <span class="pixel-label" id="stats-label">Lvl 1</span>
       </div>
-      <div id="minigame-row" class="mg-hidden">
-        <div class="mini-btn slot" data-slot="0"></div>
-        <div class="mini-btn slot" data-slot="1"></div>
-        <div class="mini-btn slot" data-slot="2"></div>
+      <div class="radial-btn dir-12" id="btn-feed" title="Füttern">🍖</div>
+      <div class="radial-btn dir-2" id="btn-outfit" title="Outfit">🧥</div>
+      <div class="radial-btn dir-4" id="btn-pet" title="Streicheln">❤️</div>
+      <div class="radial-btn dir-6" id="btn-wash" title="Waschen">🧼</div>
+      <div class="radial-btn dir-8" id="btn-play" title="Spielen">🎮</div>
+      <div class="radial-btn dir-10" id="btn-medicine" title="Medizin" style="display:none;">💊</div>
+      <div id="outfit-tree">
+        <div class="h-connector"></div>
+        <div class="cat-group">
+          <div class="cat-node" id="cat-head" data-category="head" title="Kopf"></div>
+          <div class="tree-branch" id="branch-head">
+            <div class="mini-btn accessory" id="acc-hat" title="Hut" data-accessory="hat">🎩</div>
+            <div class="mini-btn accessory" id="acc-crown" title="Krone" data-accessory="crown">👑</div>
+          </div>
+        </div>
+        <div class="h-connector"></div>
+        <div class="cat-group">
+          <div class="cat-node" id="cat-eyes" data-category="eyes" title="Brille"></div>
+          <div class="tree-branch" id="branch-eyes">
+            <div class="mini-btn accessory" id="acc-glasses" title="Brille" data-accessory="glasses">👓</div>
+            <div class="mini-btn accessory" id="acc-sunglasses" title="Sonnenbrille" data-accessory="sunglasses">🕶️</div>
+          </div>
+        </div>
+        <div class="h-connector"></div>
+        <div class="cat-group">
+          <div class="cat-node" id="cat-neck" data-category="neck" title="Hals"></div>
+          <div class="tree-branch" id="branch-neck">
+            <div class="mini-btn accessory" id="acc-scarf" title="Schal" data-accessory="scarf">🧣</div>
+          </div>
+        </div>
       </div>
-      <div id="stat-bars">
-        <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger"></div></div>
-        <div class="bar-track"><div id="bar-mood" class="bar-fill mood"></div></div>
-        <div class="bar-track"><div id="bar-energy" class="bar-fill energy"></div></div>
-      </div>
+    </div>
+  </div>
+  <div id="debug-panel" class="hidden">
+    <div class="debug-title">Debug</div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="feed">Füttern</button>
+      <button class="debug-btn" data-debug="play">Spielen</button>
+      <button class="debug-btn" data-debug="pet">Streicheln</button>
+      <button class="debug-btn" data-debug="wash">Waschen</button>
+      <button class="debug-btn" data-debug="throw">Werfen</button>
+      <button class="debug-btn" data-debug="beer">Dose</button>
+      <button class="debug-btn" data-debug="toggle-ill">Krankheit</button>
+      <button class="debug-btn" data-debug="sysinfo">System-Info</button>
+      <button class="debug-btn" data-debug="idle-event">Idle-Event</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="sick">Kritisch</button>
+      <button class="debug-btn" data-debug="full">Voll</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="toggle-night">Nacht/Tag</button>
+      <button class="debug-btn" data-debug="toggle-afk">AFK</button>
+      <button class="debug-btn" data-debug="grow">Wachstum</button>
+      <button class="debug-btn" data-debug="level-up">Level +1</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn" data-debug="toggle-hat">Hut</button>
+      <button class="debug-btn" data-debug="toggle-glasses">Brille</button>
+      <button class="debug-btn" data-debug="toggle-scarf">Schal</button>
+      <button class="debug-btn" data-debug="toggle-sunglasses">Sonnenbr.</button>
+      <button class="debug-btn" data-debug="toggle-crown">Krone</button>
+    </div>
+    <div class="debug-section">
+      <button class="debug-btn debug-btn-reset" data-debug="reset">Reset</button>
     </div>
   </div>
   <script src="pet.js"></script>
