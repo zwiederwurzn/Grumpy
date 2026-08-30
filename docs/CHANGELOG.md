@@ -2,6 +2,26 @@
 
 Chronologisches Log aller Umsetzungen am Grumpy-Projekt. Neueste Einträge oben.
 
+## 2026-08-30 (22)
+
+**Getrennte Status-Icons statt eines generischen Tropfens + Augen bleiben sichtbar**
+(`renderer/sprites.js`, `renderer/pet.js`, `docs/STATS.md`)
+- Der Tropfen war bisher das einzige Icon für Hunger/Laune/Sauberkeit/Krankheit gleichzeitig —
+  man sah nie, was konkret fehlt, und er war zu groß (`iconScale = 0.6 * scale`).
+- Neue `HUNGER_ROWS` (Knochen, 10×6) und `LOVE_ROWS` (Herz, 7×6) neben dem bestehenden
+  `SICK_ROWS`-Tropfen, alle über eine gemeinsame `drawStatusIcon(ctx, rows, color, ...)` gezeichnet
+  (Marker-Zeichen generisch `X` statt eigener `COLORS`-Einträge, Farbe wird pro Aufruf übergeben —
+  vereinfacht gegenüber der bisherigen Version, die für jedes Icon einen eigenen `COLORS`-Key
+  brauchte). Herz bewusst in gedeckter Farbe (`#9a6b7a`), nicht im vividen Pink der
+  Streichel-Herzen, um beide optisch zu trennen.
+- Auswahl in `render()`: Hunger < 15 → Knochen, sonst Laune < 15 → Herz, sonst Sauberkeit < 15
+  oder `isIll` → Tropfen — dieselbe Priorität wie `pickPhrase()`. Alle jetzt kleiner
+  (`iconScale = 0.4 * scale` statt `0.6`).
+- **Bugfix nebenbei entdeckt**: `buildFrame({sad: true})` schloss bisher zusätzlich die Augen
+  (`rows[4] = EYES_CLOSED_ROW`, dieselbe Zeile wie beim Blinzeln) — solange irgendein Stat
+  kritisch war, sah man nie Grumpys Augen. Jetzt schließt nur noch `blink` die Augen, `sad`
+  entfernt weiterhin nur die Wangenröte.
+
 ## 2026-08-30 (21)
 
 **Automatische Abwesenheitserkennung pausiert den Stat-Verfall** (`main.js`, `renderer/pet.js`,

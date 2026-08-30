@@ -1,6 +1,6 @@
 const { ipcRenderer } = require('electron');
 const os = require('os');
-const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon } = require('./sprites');
+const { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon, drawHungerIcon, drawLoveIcon } = require('./sprites');
 const sound = require('./sound');
 
 const GROWTH_STAGES = [
@@ -1138,7 +1138,14 @@ function render(timestamp) {
     drawCan(ctx, originX + GRID_WIDTH * SCALE * 0.5, originY - SCALE * 1.2 + bob, CAN_HEIGHT, 0);
   } else if (mode === 'sleep') {
     drawSleepIcon(ctx, originX, originY, SCALE, timestamp / 30);
-  } else if (isSick()) {
+  } else if (stats.hunger < 15) {
+    // Getrennte Icons statt eines einzigen generischen Tropfens für alle Probleme — dieselbe
+    // Priorität wie pickPhrase() (Hunger vor Laune), Sauberkeit/Krankheit teilen sich weiterhin
+    // den Tropfen, da es dafür kein eigenes Icon-Konzept vom Nutzer gab.
+    drawHungerIcon(ctx, originX, originY, SCALE, timestamp / 30);
+  } else if (stats.mood < 15) {
+    drawLoveIcon(ctx, originX, originY, SCALE, timestamp / 30);
+  } else if (stats.hygiene < 15 || stats.isIll) {
     drawSickIcon(ctx, originX, originY, SCALE, timestamp / 30);
   }
 

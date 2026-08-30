@@ -63,9 +63,16 @@ spielt dabei keine Rolle. Die ersten drei heilen von selbst, sobald der jeweilig
 steigt — `isIll` (echte Krankheit, s. eigener Abschnitt unten) dagegen nicht, die braucht Medizin.
 
 Auswirkungen, solange krank:
-- Sprite zeigt `FRAMES.sick` (traurige Augen, keine Wangenröte) statt Idle/Walk — überschreibt
-  beide, siehe `framesForMode()`.
-- Schweißtropfen-Icon (💧) über dem Kopf.
+- Sprite zeigt `FRAMES.sick` (keine Wangenröte) statt Idle/Walk — überschreibt beide, siehe
+  `framesForMode()`. Augen bleiben dabei bewusst offen (nicht mehr über `sad` geschlossen wie
+  früher) — sonst wäre das Gesicht immer ausdruckslos, sobald irgendein Stat kritisch ist, und
+  man hätte keine Info mehr außer dem Icon.
+- **Eigenes Icon je Ursache statt eines einzigen generischen** (war zu groß und ließ nicht
+  erkennen, was konkret fehlt): Hunger < 15 → Knochen-Icon, sonst Laune < 15 → Herz-Icon (gedeckte
+  Farbe, nicht das vivide Pink der Streichel-Herzen), sonst Sauberkeit < 15 oder `isIll` →
+  Tropfen-Icon (jetzt kleiner, `iconScale = 0.4 * scale` statt `0.6`). Dieselbe Priorität wie
+  `pickPhrase()` (Hunger vor Laune). Sauberkeit/Krankheit teilen sich weiterhin den Tropfen, dafür
+  gab es keine eigene Icon-Idee.
 - Tray-Icon zeigt ein rotes Warn-Badge, Tooltip wechselt zu "Grumpy — braucht Aufmerksamkeit!"
   (`reportStatStatus()` → `stat-status`-IPC → `setTrayWarn()` in `main.js`).
 - Sprüche wechseln: Hunger < 25 → `HUNGRY_PHRASES`, sonst Laune < 25 → `SAD_PHRASES` (Priorität in

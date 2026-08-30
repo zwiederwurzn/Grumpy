@@ -11,39 +11,65 @@ const COLORS = {
   C: '#c0392b', // Schal
   H: '#e35c94', // Kronen-Edelstein (Pink)
   Z: '#8ecae6', // Schlaf-Symbol (Zzz)
-  W: '#5ec8f2', // Schweißtropfen-Symbol (krank/hungrig)
 };
 
-// Schweißtropfen-Symbol als Pixel-Tropfen statt 💧-Emoji, s. "Keine Emojis"-Regel in CLAUDE.md.
-// Spitze oben, runde Unterseite (symmetrisch aus halfWidths pro Zeile aufgebaut).
+// Drei getrennte Status-Icons statt eines generischen (der Tropfen deckte bisher Hunger/Laune/
+// Sauberkeit/Krankheit gleichzeitig ab und war zu groß) — Marker-Zeichen ist bewusst generisch
+// 'X', da jedes Icon nur eine Farbe braucht (per Aufruf übergeben statt über COLORS-Lookup, s.
+// drawStatusIcon()). Kleiner als vorher (iconScale 0.4 statt 0.6 beim alten Tropfen).
 const SICK_ROWS = [
-  '....W....',
-  '...WWW...',
-  '..WWWWW..',
-  '.WWWWWWW.',
-  'WWWWWWWWW',
-  'WWWWWWWWW',
-  '.WWWWWWW.',
-  '..WWWWW..',
+  '....X....',
+  '...XXX...',
+  '..XXXXX..',
+  '.XXXXXXX.',
+  'XXXXXXXXX',
+  'XXXXXXXXX',
+  '.XXXXXXX.',
+  '..XXXXX..',
+];
+const HUNGER_ROWS = [
+  'XX......XX',
+  'XX......XX',
+  '.XXXXXXXX.',
+  '.XXXXXXXX.',
+  'XX......XX',
+  'XX......XX',
+];
+const LOVE_ROWS = [
+  '.XX.XX.',
+  'XXXXXXX',
+  'XXXXXXX',
+  '.XXXXX.',
+  '..XXX..',
+  '...X...',
 ];
 
-// Zeichnet den Tropfen mit seiner Unterkante bei (originX + GRID_WIDTH*scale*0.8, originY -
-// scale*0.4 + bob) — dieselbe Position/xFrac wie der bisherige drawIcon()-Aufruf, nur größer
-// (iconScale = 0.6*scale statt textbasiert ~1.8*scale Zeilenhöhe) und als echtes Pixel-Raster.
-function drawSickIcon(ctx, originX, originY, scale, tick) {
-  const iconScale = scale * 0.6;
+// Zeichnet ein Status-Icon mit seiner Unterkante bei (originX + GRID_WIDTH*scale*0.8, originY -
+// scale*0.4 + bob) — dieselbe Position/xFrac wie der bisherige drawIcon()-Aufruf.
+function drawStatusIcon(ctx, rows, color, originX, originY, scale, tick) {
+  const iconScale = scale * 0.4;
   const bob = Math.sin(tick / 6) * 2;
-  const width = SICK_ROWS[0].length * iconScale;
+  const width = rows[0].length * iconScale;
   const anchorX = originX + GRID_WIDTH * scale * 0.8 - width / 2;
-  const anchorY = originY - scale * 0.4 + bob - SICK_ROWS.length * iconScale;
-  for (let row = 0; row < SICK_ROWS.length; row++) {
-    const line = SICK_ROWS[row];
+  const anchorY = originY - scale * 0.4 + bob - rows.length * iconScale;
+  for (let row = 0; row < rows.length; row++) {
+    const line = rows[row];
     for (let col = 0; col < line.length; col++) {
       if (line[col] === '.') continue;
-      ctx.fillStyle = COLORS.W;
+      ctx.fillStyle = color;
       ctx.fillRect(anchorX + col * iconScale, anchorY + row * iconScale, iconScale, iconScale);
     }
   }
+}
+
+function drawSickIcon(ctx, originX, originY, scale, tick) {
+  drawStatusIcon(ctx, SICK_ROWS, '#5ec8f2', originX, originY, scale, tick);
+}
+function drawHungerIcon(ctx, originX, originY, scale, tick) {
+  drawStatusIcon(ctx, HUNGER_ROWS, '#e8e0d0', originX, originY, scale, tick);
+}
+function drawLoveIcon(ctx, originX, originY, scale, tick) {
+  drawStatusIcon(ctx, LOVE_ROWS, '#9a6b7a', originX, originY, scale, tick);
 }
 
 // Aufsteigende Zzz-Kaskade (Variante "Groß & fett" aus dem Mockup) statt 💤-Emoji, s.
@@ -167,7 +193,11 @@ const CROWN_X_OFFSET = -2;
 
 function buildFrame({ blink = false, eating = false, feet = 'A', sad = false } = {}) {
   const rows = BODY_ROWS.slice();
-  if (blink || sad) rows[4] = EYES_CLOSED_ROW;
+  // Augen bleiben bei "traurig" bewusst offen (nicht mehr über sad geschlossen) — sonst sieht
+  // man nie Grumpys Augen, solange irgendein Stat kritisch ist, und die neuen Status-Icons
+  // (Hunger/Liebe/Krank) sind dann die einzige sichtbare Information, ohne dass das Gesicht
+  // komplett ausdruckslos wirkt.
+  if (blink) rows[4] = EYES_CLOSED_ROW;
   if (eating) rows[7] = MOUTH_OPEN_ROW;
   if (sad) rows[6] = NO_CHEEKS_ROW; // keine geröteten Wangen, wenn krank/traurig
   rows.push(feet === 'A' ? FEET_A : FEET_B);
@@ -249,4 +279,4 @@ function drawAccessories(ctx, originX, originY, scale, { hat, glasses, scarf, su
   }
 }
 
-module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon };
+module.exports = { FRAMES, GRID_WIDTH, GRID_HEIGHT, drawFrame, drawIcon, drawAccessories, drawCan, drawSleepIcon, drawSickIcon, drawHungerIcon, drawLoveIcon };

@@ -33,6 +33,9 @@ _(nichts offen)_
             muss `drawAccessories()` zusätzlich angepasst werden (aktuell nur 1 Zeile vorgesehen)
 
 ## Erledigt
+- [x] Getrennte Status-Icons statt eines generischen Tropfens: Knochen (Hunger), Herz (Laune),
+      Tropfen (Sauberkeit/Krankheit) — kleiner als vorher; Augen bleiben jetzt auch bei "traurig"
+      offen sichtbar (waren fälschlich immer geschlossen) (`renderer/sprites.js`, `renderer/pet.js`)
 - [x] Automatische Abwesenheitserkennung (`powerMonitor.getSystemIdleTime()`, 10 Min.) statt
       manuellem "Schlafen schicken"-Button — pausiert Stat-Verfall + schickt Grumpy schlafen,
       wacht bei Aktivität automatisch wieder auf (`main.js`, `renderer/pet.js`,
